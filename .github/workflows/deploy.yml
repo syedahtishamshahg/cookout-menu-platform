@@ -1,0 +1,69 @@
+name: Deploy to Cloudflare
+
+# Deploys the Worker from a Linux runner, which avoids the OpenNext-on-Windows
+# temp-file failure ("Access is denied" while compiling open-next.config).
+#
+# Required repository secrets:
+#   CLOUDFLARE_API_TOKEN  - token with "Edit Cloudflare Workers" permission
+#   CLOUDFLARE_ACCOUNT_ID - your Cloudflare account id
+#
+# Until those exist this workflow succeeds as a no-op with a warning, so it is
+# safe to merge. D1 migrations are intentionally NOT run here: apply them once
+# from your machine with
+#   npx wrangler d1 migrations apply cookout-menu --remote
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check deploy secrets
+        id: preflight
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CLOUDFLARE_API_TOKEN is not set - skipping deploy. Add the repository secrets to enable it."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify
+        if: steps.preflight.outputs.ready == 'true'
+        run: npm run verify
+
+      - name: Build for Cloudflare
+        if: steps.preflight.outputs.ready == 'true'
+        run: npx opennextjs-cloudflare build
+
+      - name: Deploy Worker
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
