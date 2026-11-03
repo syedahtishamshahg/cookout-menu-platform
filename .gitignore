@@ -152,3 +152,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Local workaround dir for the OpenNext/Windows temp bug
+.tmp-opennext/
