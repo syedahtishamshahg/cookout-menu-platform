@@ -173,7 +173,7 @@ function convertMasterToMenuRow(item: MenuItem): MenuRow {
     slug: item.slug,
     description: item.description,
     status: item.status,
-    last_checked: "2026-10-26",
+    last_checked: null,
     image_url: photoUrl,
     image_alt: photoAlt,
     price_text: item.price_text || null,
@@ -208,7 +208,7 @@ export async function listMenuItems(env?: Record<string, unknown>): Promise<Menu
   let dbItems: MenuRow[] = [];
   try {
     const db = getDatabase(env);
-    const result = await db.prepare("SELECT mi.id,mi.category_id,mc.name AS category_name,mc.slug AS category_slug,mi.name,mi.slug,mi.description,mi.status,mi.last_checked,mi.image_url,mi.image_alt,mi.price_text FROM menu_items mi JOIN menu_categories mc ON mc.id=mi.category_id WHERE mi.status != 'archived' ORDER BY mc.sort_order ASC,mi.name ASC").all() as { results?: MenuRow[] };
+    const result = await db.prepare("SELECT mi.id,mi.category_id,mc.name AS category_name,mc.slug AS category_slug,mi.name,mi.slug,mi.description,mi.status,mi.last_checked,mi.image_url,mi.image_alt,mi.price_text FROM menu_items mi JOIN menu_categories mc ON mc.id=mi.category_id WHERE mi.status = 'active' ORDER BY mc.sort_order ASC,mi.name ASC").all() as { results?: MenuRow[] };
     if (result.results && result.results.length > 0) {
       dbItems = result.results.map(enrichItemWithPhoto);
     }
@@ -235,7 +235,7 @@ export async function listItemsByCategory(env: Record<string, unknown> | undefin
       calories: master?.nutrition?.calories ?? null,
       protein_g: master?.nutrition?.protein_g ?? null,
       sodium_mg: master?.nutrition?.sodium_mg ?? null,
-      verified_at: "2026-10-26",
+      verified_at: null,
     };
   });
 }
@@ -268,8 +268,8 @@ export async function getNutritionForItem(env: Record<string, unknown> | undefin
       carbs_g: master.nutrition.carbs_g ?? null,
       sugar_g: null,
       protein_g: master.nutrition.protein_g,
-      verified_at: "2026-10-26",
-      captured_at: "2026-10-26",
+      verified_at: null,
+      captured_at: null,
     };
   }
 
@@ -291,4 +291,123 @@ export async function listNutrition(env?: Record<string, unknown>): Promise<(Men
   }
 
   return rows;
+}
+
+// ==================== VERIFIED-ONLY PRICE / LOCATION / SUBMISSION LAYER ====================
+export type PriceRow={id:string;menu_item_id:string;item_name:string;item_slug:string;amount:number;currency:string;captured_at:string;verified_at:string|null;confidence:string;location_city:string|null;location_state:string|null;location_address:string|null};
+export type LocationRow={id:string;state_name:string;state_code:string|null;city:string;address:string;phone:string|null;last_checked:string|null};
+export type SubmissionRow={id:string;type:string;page:string;message:string;source_url:string|null;status:string;created_at:string;reviewed_at:string|null;review_notes:string|null};
+export type NewSubmission={type:string;page:string;message:string;source_url?:string|null;ip_hash?:string|null;user_agent?:string|null};
+
+// --- Verified prices only ---------------------------------------------------
+// A price is public only when prices.status='verified'. Unverified, stale and
+// rejected rows are never returned to a page. This is the single query the whole
+// price UI depends on, so the trust rule lives in one place.
+const PRICE_SELECT="SELECT p.id,p.menu_item_id,mi.name AS item_name,mi.slug AS item_slug,p.amount,p.currency,p.captured_at,p.verified_at,p.confidence,l.city AS location_city,l.state_name AS location_state,l.address AS location_address FROM prices p JOIN menu_items mi ON mi.id=p.menu_item_id LEFT JOIN locations l ON l.id=p.location_id WHERE p.status='verified' AND mi.status='active'";
+
+export async function listVerifiedPrices(env?:Record<string,unknown>):Promise<PriceRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare(PRICE_SELECT+" ORDER BY mi.name ASC,l.state_name ASC,l.city ASC").all() as {results?:PriceRow[]};
+  return result.results??[];
+}
+
+export async function listVerifiedPricesForItem(env:Record<string,unknown>|undefined,menuItemId:string):Promise<PriceRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare(PRICE_SELECT+" AND p.menu_item_id = ? ORDER BY l.state_name ASC,l.city ASC").bind(menuItemId).all() as {results?:PriceRow[]};
+  return result.results??[];
+}
+
+// --- Locations --------------------------------------------------------------
+export async function listLocations(env?:Record<string,unknown>):Promise<LocationRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare("SELECT id,state_name,state_code,city,address,phone,last_checked FROM locations WHERE status='active' ORDER BY state_name ASC,city ASC").all() as {results?:LocationRow[]};
+  return result.results??[];
+}
+
+// --- Public submissions -----------------------------------------------------
+export async function createSubmission(env:Record<string,unknown>|undefined,input:NewSubmission):Promise<string>{
+  const db=getDatabase(env);
+  const id=crypto.randomUUID();
+  await db.prepare("INSERT INTO submissions (id,type,page,message,source_url,status,ip_hash,user_agent,created_at) VALUES (?,?,?,?,?,'pending',?,?,?)")
+    .bind(id,input.type,input.page,input.message,input.source_url??null,input.ip_hash??null,input.user_agent??null,new Date().toISOString())
+    .all();
+  return id;
+}
+
+export async function listSubmissions(env?:Record<string,unknown>,limit=100):Promise<SubmissionRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare("SELECT id,type,page,message,source_url,status,created_at,reviewed_at,review_notes FROM submissions ORDER BY created_at DESC LIMIT ?").bind(limit).all() as {results?:SubmissionRow[]};
+  return result.results??[];
+}
+
+export async function setSubmissionStatus(env:Record<string,unknown>|undefined,id:string,status:"in_review"|"accepted"|"rejected",reviewerId:string,notes:string|null):Promise<void>{
+  const db=getDatabase(env);
+  await db.prepare("UPDATE submissions SET status=?,reviewed_at=?,reviewer_id=?,review_notes=? WHERE id=?")
+    .bind(status,new Date().toISOString(),reviewerId,notes,id)
+    .all();
+}
+
+// --- Opening hours ----------------------------------------------------------
+export type HourRow={location_id:string;city:string;state_name:string;state_code:string|null;day_of_week:number;opens_at:string|null;closes_at:string|null;notes:string|null;last_checked:string|null};
+
+export async function listLocationHours(env?:Record<string,unknown>):Promise<HourRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare("SELECT l.id AS location_id,l.city,l.state_name,l.state_code,h.day_of_week,h.opens_at,h.closes_at,h.notes,h.last_checked FROM location_hours h JOIN locations l ON l.id=h.location_id WHERE l.status='active' ORDER BY l.state_name ASC,l.city ASC,h.day_of_week ASC").all() as {results?:HourRow[]};
+  return result.results??[];
+}
+
+// --- Admin: price sources and price entry -----------------------------------
+export type PriceSourceRow={id:string;source_type:string;source_name:string;url:string|null;captured_at:string;reliability_level:string};
+export type AdminPriceRow={id:string;menu_item_id:string;item_name:string;location_id:string;location_city:string|null;location_state:string|null;amount:number;currency:string;source_id:string;source_name:string;captured_at:string;verified_at:string|null;confidence:string;status:string};
+
+export async function listPriceSources(env?:Record<string,unknown>):Promise<PriceSourceRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare("SELECT id,source_type,source_name,url,captured_at,reliability_level FROM price_sources ORDER BY source_name ASC").all() as {results?:PriceSourceRow[]};
+  return result.results??[];
+}
+
+export async function listPricesForAdmin(env?:Record<string,unknown>):Promise<AdminPriceRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare("SELECT p.id,p.menu_item_id,mi.name AS item_name,p.location_id,lo.city AS location_city,lo.state_name AS location_state,p.amount,p.currency,p.source_id,ps.source_name,p.captured_at,p.verified_at,p.confidence,p.status FROM prices p JOIN menu_items mi ON mi.id=p.menu_item_id JOIN locations lo ON lo.id=p.location_id JOIN price_sources ps ON ps.id=p.source_id ORDER BY p.captured_at DESC").all() as {results?:AdminPriceRow[]};
+  return result.results??[];
+}
+
+export type NewPrice={menu_item_id:string;location_id:string;amount:number;currency:string;source_id:string;captured_at:string;verified_at:string|null;confidence:"high"|"medium"|"low";status:"verified"|"unverified"};
+
+export async function createPrice(env:Record<string,unknown>|undefined,input:NewPrice):Promise<string>{
+  const db=getDatabase(env);
+  const id=crypto.randomUUID();
+  await db.prepare("INSERT INTO prices (id,menu_item_id,location_id,amount,currency,source_id,captured_at,verified_at,confidence,status) VALUES (?,?,?,?,?,?,?,?,?,?)")
+    .bind(id,input.menu_item_id,input.location_id,input.amount,input.currency,input.source_id,input.captured_at,input.verified_at,input.confidence,input.status)
+    .all();
+  return id;
+}
+
+// --- Admin: locations and opening hours -------------------------------------
+export type AdminLocationRow={id:string;state_name:string;state_code:string|null;city:string;address:string;phone:string|null;status:string;source_id:string|null;source_name:string|null;last_checked:string|null};
+
+export async function listLocationsForAdmin(env?:Record<string,unknown>):Promise<AdminLocationRow[]>{
+  const db=getDatabase(env);
+  const result=await db.prepare("SELECT l.id,l.state_name,l.state_code,l.city,l.address,l.phone,l.status,l.source_id,ps.source_name,l.last_checked FROM locations l LEFT JOIN price_sources ps ON ps.id=l.source_id ORDER BY l.state_name ASC,l.city ASC").all() as {results?:AdminLocationRow[]};
+  return result.results??[];
+}
+
+export type NewLocation={state_name:string;state_code:string;city:string;address:string;phone:string|null;source_id:string;last_checked:string};
+
+export async function createLocation(env:Record<string,unknown>|undefined,input:NewLocation):Promise<string>{
+  const db=getDatabase(env);
+  const id=crypto.randomUUID();
+  await db.prepare("INSERT INTO locations (id,state_name,state_code,city,address,phone,status,source_id,last_checked) VALUES (?,?,?,?,?,?,'active',?,?)")
+    .bind(id,input.state_name,input.state_code,input.city,input.address,input.phone,input.source_id,input.last_checked)
+    .all();
+  return id;
+}
+
+export type NewHours={location_id:string;day_of_week:number;opens_at:string|null;closes_at:string|null;notes:string|null;source_id:string;last_checked:string};
+
+export async function saveLocationHours(env:Record<string,unknown>|undefined,input:NewHours):Promise<void>{
+  const db=getDatabase(env);
+  await db.prepare("INSERT INTO location_hours (id,location_id,day_of_week,opens_at,closes_at,notes,source_id,last_checked) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(location_id,day_of_week) DO UPDATE SET opens_at=excluded.opens_at,closes_at=excluded.closes_at,notes=excluded.notes,source_id=excluded.source_id,last_checked=excluded.last_checked")
+    .bind(crypto.randomUUID(),input.location_id,input.day_of_week,input.opens_at,input.closes_at,input.notes,input.source_id,input.last_checked)
+    .all();
 }

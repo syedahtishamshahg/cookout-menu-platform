@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { audit, getAdminFromRequest } from "@/lib/admin-auth";
+import { audit, crossOriginResponse, getAdminFromRequest } from "@/lib/admin-auth";
 import { getDatabase } from "@/lib/db";
 
 export async function GET(request:Request){
@@ -9,6 +9,7 @@ export async function GET(request:Request){
  return NextResponse.json({items:result.results??[]});
 }
 export async function PUT(request:Request){
+ const blocked=crossOriginResponse(request); if(blocked) return blocked;
  const admin=await getAdminFromRequest(request); if(!admin) return NextResponse.json({error:"Unauthorized"},{status:401});
  const b=await request.json() as {id?:string;name?:string;description?:string;status?:string;price_text?:string;image_url?:string;image_alt?:string;featured?:boolean};
  if(!b.id) return NextResponse.json({error:"Product id required"},{status:400});

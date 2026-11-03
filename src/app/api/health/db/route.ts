@@ -6,8 +6,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const db = getDatabase();
-    const result = await db.prepare("SELECT 1 AS ok").all();
-    return NextResponse.json({ ok: true, database: "connected", result });
+    await db.prepare("SELECT 1 AS ok").all();
+    // Do not leak D1 internals (region, timings, size) on a public endpoint.
+    return NextResponse.json({ ok: true, database: "connected" });
   } catch {
     return NextResponse.json(
       { ok: false, database: "unavailable" },

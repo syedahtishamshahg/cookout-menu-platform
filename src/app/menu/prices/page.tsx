@@ -1,95 +1,108 @@
 import Link from "next/link";
-import type { Metadata } from "next";
-import { faqJsonLd } from "@/lib/structured-data";
+import { listVerifiedPrices, type PriceRow } from "@/lib/repository";
+import { formatPrice } from "@/lib/price";
 
-export const metadata: Metadata = {
-  title: "Cook Out Menu Prices (2026 Benchmark & Tray Price Guide)",
-  description: "Comprehensive Cook Out price guide. Learn current Tray pricing benchmarks ($7.39 - $8.99), burger costs, milkshake upgrade prices, and why prices vary by location.",
-  robots: { index: true, follow: true },
+export const dynamic = "force-dynamic";
+export const metadata = {
+  title: "Cook Out Prices",
+  description: "Location-aware Cook Out price information and verification policy.",
   alternates: { canonical: "/menu/prices/" },
 };
 
-const priceFaqs = [
-  {
-    question: "How much does a Cook Out Tray cost in 2026?",
-    answer: "Cook Out Trays generally range between $7.39 and $8.99 across most verified locations in North Carolina, South Carolina, Virginia, and Georgia. Prices vary slightly depending on real estate, local taxes, and whether ordering in-store versus delivery apps.",
-  },
-  {
-    question: "Why does Cook Out not publish one national price?",
-    answer: "Cook Out is a privately owned chain that keeps drive-thru prices low by minimizing national corporate overhead and marketing fees. Each regional distribution network adjusts pricing locally.",
-  },
-  {
-    question: "How much is a milkshake upgrade on a Tray?",
-    answer: "Upgrading your Tray beverage to one of Cook Out's 40+ handcrafted thick milkshakes usually adds between $1.50 and $2.20 to the total tray price.",
-  },
-];
+export default async function Prices() {
+  let rows: PriceRow[] = [];
+  let unavailable = false;
+  try {
+    rows = await listVerifiedPrices();
+  } catch {
+    unavailable = true;
+  }
 
-export default function PricesPage() {
+  const byItem = new Map<string, PriceRow[]>();
+  for (const row of rows) {
+    const list = byItem.get(row.item_slug) ?? [];
+    list.push(row);
+    byItem.set(row.item_slug, list);
+  }
+
   return (
     <main className="container section">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(priceFaqs) }} />
       <div className="eyebrow">Price Intelligence</div>
-      <h1>Cook Out Menu Prices & Tray Value Index</h1>
-      <p style={{ maxWidth: 740 }}>
-        Unlike aggregator websites that fabricate uniform national prices, we document verified regional price benchmarks and store observations across the Southeast.
+      <h1>Cook Out Prices</h1>
+      <p className="muted">
+        Only prices marked <strong>verified</strong> in the database are shown here. A verified price carries
+        the restaurant location, the capture date and the verification date it was checked against.
       </p>
-
-      <div className="grid" style={{ marginTop: 28 }}>
-        <div className="card">
-          <span className="kicker">SIGNATURE VALUE</span>
-          <h2 style={{ marginTop: 8 }}>Cook Out Tray</h2>
-          <strong style={{ fontSize: 32, display: "block", color: "var(--red)", margin: "8px 0" }}>$7.39 – $8.99*</strong>
-          <p className="muted" style={{ fontSize: 13 }}>
-            Includes 1 Main, 2 full-size Sides, and 1 Regular Drink. Unmatched value in modern fast food.
-          </p>
-        </div>
-
-        <div className="card">
-          <span className="kicker">LEGENDARY DESSERT</span>
-          <h2 style={{ marginTop: 8 }}>40+ Milkshakes</h2>
-          <strong style={{ fontSize: 32, display: "block", color: "var(--red)", margin: "8px 0" }}>$3.99 – $4.69*</strong>
-          <p className="muted" style={{ fontSize: 13 }}>
-            Made with real ice cream and fresh toppings. Tray upgrade available for approx +$1.75.
-          </p>
-        </div>
-
-        <div className="card">
-          <span className="kicker">A-LA-CARTE</span>
-          <h2 style={{ marginTop: 8 }}>Burgers & BBQ</h2>
-          <strong style={{ fontSize: 32, display: "block", color: "var(--red)", margin: "8px 0" }}>$2.49 – $5.29*</strong>
-          <p className="muted" style={{ fontSize: 13 }}>
-            From Small Burgers to the Huge Hamburger and North Carolina Style Pulled Pork BBQ.
-          </p>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 28 }}>
-        <h2>Why Prices Vary Across Locations</h2>
-        <p>
-          When comparing Cook Out prices across North Carolina, South Carolina, Virginia, Georgia, Tennessee, and Alabama, several factors create differences:
-        </p>
-        <ul style={{ lineHeight: 1.8, marginTop: 12 }}>
-          <li><strong>Delivery App Markup:</strong> Third-party delivery platforms frequently inflate menu item prices by 15% to 30% above the direct drive-thru board price.</li>
-          <li><strong>In-Store Drive-Thru is Cheapest:</strong> You will always receive the lowest price by ordering directly at the restaurant window.</li>
-          <li><strong>Regional Distribution:</strong> Cook Out operates its own meat processing facilities in North Carolina, meaning stores closer to regional supply hubs often have the sharpest price points.</li>
-        </ul>
-      </div>
 
       <div className="card" style={{ marginTop: 24 }}>
-        <h2>Pricing Frequently Asked Questions</h2>
-        {priceFaqs.map((faq) => (
-          <div key={faq.question} style={{ marginTop: 16, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
-            <h3 style={{ fontSize: 18 }}>{faq.question}</h3>
-            <p className="muted" style={{ marginTop: 4 }}>{faq.answer}</p>
-          </div>
-        ))}
+        <h2>Why no single national price?</h2>
+        <p>
+          Restaurant prices can vary by location and change over time. We will not publish a guessed
+          “current price” as a universal fact, and estimated ranges from third-party guides are not treated
+          as verified prices.
+        </p>
       </div>
 
-      <p style={{ marginTop: 32 }}>
-        <Link href="/tools/tray-builder/" className="btn btn-dark">Calculate Tray Calories & Value →</Link>
-        {" "}
-        <Link href="/sources/" className="btn btn-light" style={{ marginLeft: 8 }}>Review Verification Sources</Link>
-      </p>
+      {unavailable && (
+        <p className="muted" style={{ marginTop: 20 }}>
+          Price data could not be loaded right now. Please try again shortly.
+        </p>
+      )}
+
+      {!unavailable && rows.length === 0 && (
+        <div className="card" style={{ marginTop: 24 }}>
+          <h2>No verified prices published yet</h2>
+          <p className="muted">
+            The price database is connected, but no record has passed verification for a specific location.
+            When one does, it will appear here with its source and verification date.
+          </p>
+          <p className="muted">
+            In the meantime, item pages state clearly that price is not published. If you can confirm a
+            local price, <Link href="/contact/">send a correction with a source</Link>.
+          </p>
+        </div>
+      )}
+
+      {!unavailable && rows.length > 0 && (
+        <div style={{ marginTop: 24 }}>
+          <p className="muted">
+            {rows.length} verified {rows.length === 1 ? "price" : "prices"} across {byItem.size}{" "}
+            {byItem.size === 1 ? "item" : "items"}.
+          </p>
+          {Array.from(byItem.entries()).map(([slug, prices]) => (
+            <div className="card" key={slug} style={{ marginTop: 16 }}>
+              <h2>
+                <Link href={"/menu/" + slug}>{prices[0].item_name}</Link>
+              </h2>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr>
+                    <th align="left">Location</th>
+                    <th align="right">Price</th>
+                    <th align="left">Captured</th>
+                    <th align="left">Verified</th>
+                    <th align="left">Confidence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {prices.map((price) => (
+                    <tr key={price.id}>
+                      <td>
+                        {[price.location_city, price.location_state].filter(Boolean).join(", ") ||
+                          "Location not recorded"}
+                      </td>
+                      <td align="right">{formatPrice(price.amount, price.currency)}</td>
+                      <td>{price.captured_at}</td>
+                      <td>{price.verified_at ?? "—"}</td>
+                      <td>{price.confidence}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
     </main>
   );
 }

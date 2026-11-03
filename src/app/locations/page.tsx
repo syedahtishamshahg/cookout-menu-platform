@@ -1,59 +1,87 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { listLocations, type LocationRow } from "@/lib/repository";
 
-export const metadata: Metadata = {
-  title: "Cook Out Locations: States & Store Directory (2026)",
-  description: "Find Cook Out restaurant locations across North Carolina, South Carolina, Virginia, Georgia, Tennessee, Alabama, Kentucky, and more.",
-  robots: { index: true, follow: true },
+export const dynamic = "force-dynamic";
+export const metadata = {
+  title: "Cook Out Locations",
+  description: "Cook Out location information with source and verification status.",
   alternates: { canonical: "/locations/" },
 };
 
-const statesList = [
-  { name: "North Carolina", code: "NC", status: "Birthplace & Largest Network (130+ Stores)" },
-  { name: "South Carolina", code: "SC", status: "Major Presence Across Major Cities" },
-  { name: "Virginia", code: "VA", status: "Extensive College & Metro Locations" },
-  { name: "Georgia", code: "GA", status: "Atlanta Metro & Key Highway Hubs" },
-  { name: "Tennessee", code: "TN", status: "Nashville, Knoxville, Chattanooga & Tri-Cities" },
-  { name: "Alabama", code: "AL", status: "Growing University & Suburban Footprint" },
-  { name: "Kentucky", code: "KY", status: "Lexington, Louisville & Regional Hubs" },
-  { name: "West Virginia", code: "WV", status: "Key Regional Outposts" },
-  { name: "Maryland", code: "MD", status: "Salisbury & Eastern Shore Footprint" },
-  { name: "Mississippi", code: "MS", status: "Oxford, Starkville & Regional Stores" },
-];
+export default async function Locations() {
+  let rows: LocationRow[] = [];
+  let unavailable = false;
+  try {
+    rows = await listLocations();
+  } catch {
+    unavailable = true;
+  }
 
-export default function LocationsPage() {
+  const byState = new Map<string, LocationRow[]>();
+  for (const row of rows) {
+    const list = byState.get(row.state_name) ?? [];
+    list.push(row);
+    byState.set(row.state_name, list);
+  }
+
   return (
     <main className="container section">
-      <div className="eyebrow">Store Directory</div>
-      <h1>Cook Out Restaurant Locations & Footprint</h1>
-      <p style={{ maxWidth: 740 }}>
-        Founded in Greensboro, North Carolina in 1989, Cook Out has expanded across 10 Southeastern states with hundreds of high-volume double drive-thru locations.
+      <div className="eyebrow">Location Finder</div>
+      <h1>Cook Out Locations</h1>
+      <p className="muted">
+        Only locations with an active, source-backed record are listed. An address is never published until
+        it can be tied to a reliable source and a check date.
       </p>
 
-      <div className="card" style={{ marginTop: 28 }}>
-        <h2>Operating States</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14, marginTop: 16 }}>
-          {statesList.map((state) => (
-            <div key={state.code} style={{ border: "1px solid var(--line)", padding: 16, borderRadius: 12, background: "var(--paper)" }}>
-              <strong style={{ fontSize: 18 }}>{state.name} ({state.code})</strong>
-              <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{state.status}</p>
+      {unavailable && (
+        <p className="muted" style={{ marginTop: 20 }}>
+          The location database could not be reached right now. Please try again shortly.
+        </p>
+      )}
+
+      {!unavailable && rows.length === 0 && (
+        <div className="card" style={{ marginTop: 24 }}>
+          <h2>No verified location records yet</h2>
+          <p className="muted">
+            The location table is ready, but no address has passed source verification. We do not publish
+            guessed or scraped addresses.
+          </p>
+          <p className="muted">
+            If you can confirm a location, <Link href="/contact/">send a correction with a source</Link>.
+          </p>
+        </div>
+      )}
+
+      {!unavailable && rows.length > 0 && (
+        <div style={{ marginTop: 24 }}>
+          <p className="muted">{rows.length} locations across {byState.size} states.</p>
+          {Array.from(byState.entries()).map(([state, locations]) => (
+            <div className="card" key={state} style={{ marginTop: 16 }}>
+              <h2>{state}</h2>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr>
+                    <th align="left">City</th>
+                    <th align="left">Address</th>
+                    <th align="left">Phone</th>
+                    <th align="left">Last checked</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {locations.map((location) => (
+                    <tr key={location.id}>
+                      <td>{location.city}</td>
+                      <td>{location.address}</td>
+                      <td>{location.phone ?? "—"}</td>
+                      <td>{location.last_checked ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 24 }}>
-        <h2>Double Drive-Thru Architecture</h2>
-        <p>
-          Most Cook Out properties feature a distinctive double drive-thru format: cars line up on both sides of the kitchen building to maximize throughput. Many locations also include an outdoor walk-up ordering window with patio seating.
-        </p>
-      </div>
-
-      <p style={{ marginTop: 32 }}>
-        <Link href="/hours/" className="btn btn-dark">Check Operating Hours →</Link>
-        {" "}
-        <Link href="/menu/" className="btn btn-light" style={{ marginLeft: 8 }}>Explore Menu</Link>
-      </p>
+      )}
     </main>
   );
 }

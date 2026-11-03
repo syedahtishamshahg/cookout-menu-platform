@@ -9,6 +9,9 @@ export default function ThemeToggle() {
     const saved = localStorage.getItem("cookout-theme");
     const initial = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
     document.documentElement.classList.toggle("dark", initial);
+    // Hydration-safe: the server cannot know the stored theme, so the DOM is
+    // synced first and React state follows. This is the intended pattern here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDark(initial);
   }, []);
 

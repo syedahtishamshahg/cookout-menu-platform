@@ -1,5 +1,10 @@
 # Final Repository Audit — 2026-09-21
 
+> **Superseded.** This audit describes an earlier state of the repository: it lists the D1 runtime as
+> not connected, admin authentication as not configured, and migrations as `0001`–`0003`. All three are
+> now false. For the current state see [STATUS.md](STATUS.md) and [PRODUCTION-GATE.md](PRODUCTION-GATE.md).
+> The findings below are kept as a historical record, not as current guidance.
+
 ## Checked
 - Repository tree and core routes.
 - Next.js configuration and package scripts.

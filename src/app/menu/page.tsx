@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Cook Out Menu",
   description: "Explore independent Cook Out menu information with source-aware nutrition details and location-aware pricing guidance.",
+  alternates: { canonical: "/menu/" },
 };
 
 export default async function Menu() {

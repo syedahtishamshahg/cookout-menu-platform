@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/seo";
-import { menuItems } from "@/lib/menu";
+import { listCategories, listMenuItems } from "@/lib/repository";
 
+// Item and category URLs come from D1, so the sitemap is built per request.
 export const dynamic = "force-dynamic";
 
+// Every entry below must return 200. /guides/allergens/ was advertised by the
+// previous sitemap but no such page existed, so it has been removed.
 const staticPaths = [
   "/",
   "/menu/",
@@ -16,7 +19,6 @@ const staticPaths = [
   "/tools/tray-builder/",
   "/tools/shake-mixer/",
   "/guides/how-to-order/",
-  "/guides/allergens/",
   "/about/",
   "/methodology/",
   "/sources/",
@@ -29,17 +31,44 @@ const staticPaths = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const paths = new Set<string>(staticPaths);
+  const now = new Date();
+  const entries = new Map<string, MetadataRoute.Sitemap[number]>();
 
-  // Add all 110+ menu item URLs to the sitemap
-  for (const item of menuItems) {
-    paths.add("/menu/" + item.slug);
+  for (const path of staticPaths) {
+    entries.set(path, {
+      url: SITE_URL + path,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: path === "/" ? 1 : 0.6,
+    });
   }
 
-  return Array.from(paths).map((path) => ({
-    url: SITE_URL + (path === "/" ? "/" : path.endsWith("/") ? path : path + "/"),
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-    priority: path === "/" ? 1.0 : path.startsWith("/menu/") ? 0.8 : 0.6,
-  }));
+  try {
+    const [items, categories] = await Promise.all([listMenuItems(), listCategories()]);
+
+    for (const category of categories) {
+      const path = "/menu/category/" + category.slug + "/";
+      entries.set(path, {
+        url: SITE_URL + path,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.6,
+      });
+    }
+
+    for (const item of items) {
+      const path = "/menu/" + item.slug + "/";
+      const checked = item.last_checked ? new Date(item.last_checked) : null;
+      entries.set(path, {
+        url: SITE_URL + path,
+        lastModified: checked && !Number.isNaN(checked.getTime()) ? checked : now,
+        changeFrequency: "monthly",
+        priority: 0.8,
+      });
+    }
+  } catch {
+    // Keep the static entries if the database is unavailable.
+  }
+
+  return [...entries.values()];
 }

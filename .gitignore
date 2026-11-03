@@ -1,3 +1,14 @@
+# Project-specific: Cloudflare local state and secrets
+# `.dev.vars` holds real Worker secrets locally and must never be committed.
+.dev.vars
+.wrangler/
+.open-next/
+cloudflare-env.d.ts
+.npm-cache/
+# Database dumps contain production data; never commit them.
+backup-*.sql
+*.dump
+
 # Logs
 logs
 *.log
@@ -141,10 +152,3 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
-
-.open-next/
-.wrangler/
-phase1.js
-fix.js
-*.js
-*.log

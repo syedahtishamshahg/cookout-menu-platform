@@ -1,11 +1,13 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function HeaderSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (!open) return;
@@ -19,7 +21,7 @@ export default function HeaderSearch() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const q = query.trim();
-    if (q) window.location.assign("/search/?q=" + encodeURIComponent(q));
+    if (q) router.push("/search/?q=" + encodeURIComponent(q));
   }
 
   return <div className="header-search-wrap" ref={rootRef}>

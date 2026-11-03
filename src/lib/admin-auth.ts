@@ -54,3 +54,30 @@ export async function audit(adminId:string,action:string,entityType:string,entit
 }
 export const sessionCookie = (value:string) => COOKIE+"="+encodeURIComponent(value)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+(SESSION_DAYS*86400);
 export const clearSessionCookie = () => COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
+
+/**
+ * CSRF defence for cookie-authenticated mutations (defence in depth on top of
+ * SameSite=Lax). A browser always sends `Origin` on cross-site POST/PUT/DELETE,
+ * so a mismatched origin means the request did not come from this site.
+ *
+ * Requests without an Origin header are allowed: non-browser clients and
+ * same-origin navigations are not cross-site requests.
+ */
+export function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
+/** Returns a 403 response when the mutation came from another origin. */
+export function crossOriginResponse(request: Request): Response | null {
+  if (isSameOrigin(request)) return null;
+  return new Response(JSON.stringify({ error: "Cross-origin request rejected." }), {
+    status: 403,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+}

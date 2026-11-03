@@ -1,4 +1,5 @@
-import AIAssistant from "@/components/ai-assistant";
+﻿import AIAssistant from "@/components/ai-assistant";
+import Link from "next/link";
 import HeaderSearch from "@/components/header-search";
 
 const discovery = [
@@ -24,15 +25,15 @@ export default function Home() {
     <div className="new-home">
       <header className="new-header">
         <div className="container new-nav">
-          <a className="new-brand" href="/" aria-label="Cook Out Menu">
+          <Link className="new-brand" href="/" aria-label="Cook Out Menu">
             <span className="new-brand-logo" aria-hidden="true">CO</span>
             <span>COOK OUT <i>INDEX</i></span>
-          </a>
+          </Link>
           <nav className="new-navlinks" aria-label="Main navigation">
-            <a href="/menu/">Menu</a><a href="/menu/prices/">Prices</a><a href="/nutrition/">Nutrition</a><a href="/locations/">Locations</a><a href="/tools/">Tools</a>
+            <Link href="/menu/">Menu</Link><Link href="/menu/prices/">Prices</Link><Link href="/nutrition/">Nutrition</Link><Link href="/locations/">Locations</Link><Link href="/tools/">Tools</Link>
           </nav>
           <div className="new-nav-actions">
-            <a className="new-ai-link" href="/ai/">✦ Ask AI</a>
+            <Link className="new-ai-link" href="/ai/">âœ¦ Ask AI</Link>
             <HeaderSearch />
           </div>
         </div>
@@ -48,11 +49,11 @@ export default function Home() {
           <div className="index-grid-lines" />
           <div className="container index-hero-inner">
             <div className="index-hero-copy">
-              <div className="index-kicker"><span /> INDEPENDENT MENU INTELLIGENCE · 2026</div>
+              <div className="index-kicker"><span /> INDEPENDENT MENU INTELLIGENCE Â· 2026</div>
               <h1>The Cook Out<br /><em>menu, decoded.</em></h1>
               <p>Search the menu. Compare nutrition. Build a tray. Explore prices by location. Then ask AI anything.</p>
-              <form className="index-search" action="/search"><span>⌕</span><input name="q" placeholder="Search burgers, shakes, calories, prices..." aria-label="Search Cook Out" /><button>SEARCH</button></form>
-              <div className="index-hero-links"><a href="/menu/">EXPLORE MENU <b>↗</b></a><a href="/ai/">ASK COOK OUT AI <b>✦</b></a></div>
+              <form className="index-search" action="/search"><span>âŒ•</span><input name="q" placeholder="Search burgers, shakes, calories, prices..." aria-label="Search Cook Out" /><button>SEARCH</button></form>
+              <div className="index-hero-links"><Link href="/menu/">EXPLORE MENU <b>â†—</b></Link><Link href="/ai/">ASK COOK OUT AI <b>âœ¦</b></Link></div>
             </div>
             <div className="index-hero-visual" aria-hidden="true">
               <div className="hero-feature-photo">
@@ -65,15 +66,15 @@ export default function Home() {
               <span className="visual-tag tag-four">NUTRITION<br /><b>CHECKED</b></span>
             </div>
           </div>
-          <div className="container hero-ticker"><span>SCROLL TO EXPLORE</span><i /> <span>UNOFFICIAL · INDEPENDENT · SOURCE-AWARE</span></div>
+          <div className="container hero-ticker"><span>SCROLL TO EXPLORE</span><i /> <span>UNOFFICIAL Â· INDEPENDENT Â· SOURCE-AWARE</span></div>
         </section>
-        <section className="index-statement"><div className="container statement-grid"><div><span className="index-label">01 / THE IDEA</span><h2>Not another<br /><em>menu list.</em></h2></div><div className="statement-copy"><p>We are building a practical Cook Out intelligence layer — part menu guide, part nutrition explorer, part price tracker, part AI assistant.</p><p>Information is separated from estimates, location variation is surfaced, and important claims stay tied to sources.</p><a href="/methodology/">READ OUR METHODOLOGY ↗</a></div></div></section>
-        <section className="index-discovery"><div className="container"><div className="index-section-head"><div><span className="index-label">02 / DISCOVER</span><h2>One system.<br /><em>Six ways in.</em></h2></div><a href="/tools/">ALL TOOLS ↗</a></div><div className="discovery-grid">{discovery.map(([title,text,href,num]) => <a href={href} className="discovery-card" key={href}><span>{num}</span><div><small>{title}</small><h3>{text}</h3></div><b>↗</b></a>)}</div></div></section>
-        <section className="index-menu"><div className="container"><div className="index-section-head"><div><span className="index-label">03 / MENU INDEX</span><h2>Pick a lane.</h2></div><a href="/menu/">FULL MENU ↗</a></div><div className="category-index">{categories.map(([name,num,href]) => <a href={href} key={name}><span>{num}</span><strong>{name}</strong><b>↗</b></a>)}</div></div></section>
-        <section className="ai-feature"><div className="container ai-feature-grid"><div><span className="index-label light">04 / INTELLIGENCE</span><h2>Ask first.<br /><em>Dig deeper.</em></h2><p>Cook Out Assistant is designed to answer menu, nutrition, price, tray, shake and site questions using the information we actually publish.</p><div className="ai-feature-pills"><span>MENU</span><span>NUTRITION</span><span>TRAYS</span><span>SHAKES</span><span>PRICES</span></div><a className="ai-feature-btn" href="/ai/">OPEN COOK OUT ASSISTANT <b>✦</b></a></div><div className="ai-console"><div className="console-top"><span>CO / AI</span><span>LIVE WORKBENCH</span></div><div className="console-q">“What can I order if I want high protein?”</div><div className="console-line" /><div className="console-answer"><span>AI</span><p>Let’s narrow it down using the nutrition data currently published on this site. I’ll avoid filling gaps with guesses.</p></div><div className="console-input">Ask anything about Cook Out... <b>↑</b></div></div></div></section>
-        <section className="index-trust"><div className="container trust-strip"><div><span>✓</span><strong>INDEPENDENT</strong><small>Not affiliated with Cook Out</small></div><div><span>◉</span><strong>SOURCE-AWARE</strong><small>Facts carry source context</small></div><div><span>⌁</span><strong>LOCATION-FIRST</strong><small>Prices can vary by restaurant</small></div><div><span>✦</span><strong>AI-READY</strong><small>Built for useful answers</small></div></div></section>
+        <section className="index-statement"><div className="container statement-grid"><div><span className="index-label">01 / THE IDEA</span><h2>Not another<br /><em>menu list.</em></h2></div><div className="statement-copy"><p>We are building a practical Cook Out intelligence layer â€” part menu guide, part nutrition explorer, part price tracker, part AI assistant.</p><p>Information is separated from estimates, location variation is surfaced, and important claims stay tied to sources.</p><Link href="/methodology/">READ OUR METHODOLOGY â†—</Link></div></div></section>
+        <section className="index-discovery"><div className="container"><div className="index-section-head"><div><span className="index-label">02 / DISCOVER</span><h2>One system.<br /><em>Six ways in.</em></h2></div><Link href="/tools/">ALL TOOLS â†—</Link></div><div className="discovery-grid">{discovery.map(([title,text,href,num]) => <Link href={href} className="discovery-card" key={href}><span>{num}</span><div><small>{title}</small><h3>{text}</h3></div><b>â†—</b></Link>)}</div></div></section>
+        <section className="index-menu"><div className="container"><div className="index-section-head"><div><span className="index-label">03 / MENU INDEX</span><h2>Pick a lane.</h2></div><Link href="/menu/">FULL MENU â†—</Link></div><div className="category-index">{categories.map(([name,num,href]) => <Link href={href} key={name}><span>{num}</span><strong>{name}</strong><b>â†—</b></Link>)}</div></div></section>
+        <section className="ai-feature"><div className="container ai-feature-grid"><div><span className="index-label light">04 / INTELLIGENCE</span><h2>Ask first.<br /><em>Dig deeper.</em></h2><p>Cook Out Assistant is designed to answer menu, nutrition, price, tray, shake and site questions using the information we actually publish.</p><div className="ai-feature-pills"><span>MENU</span><span>NUTRITION</span><span>TRAYS</span><span>SHAKES</span><span>PRICES</span></div><Link className="ai-feature-btn" href="/ai/">OPEN COOK OUT ASSISTANT <b>âœ¦</b></Link></div><div className="ai-console"><div className="console-top"><span>CO / AI</span><span>LIVE WORKBENCH</span></div><div className="console-q">â€œWhat can I order if I want high protein?â€</div><div className="console-line" /><div className="console-answer"><span>AI</span><p>Letâ€™s narrow it down using the nutrition data currently published on this site. Iâ€™ll avoid filling gaps with guesses.</p></div><div className="console-input">Ask anything about Cook Out... <b>â†‘</b></div></div></div></section>
+        <section className="index-trust"><div className="container trust-strip"><div><span>âœ“</span><strong>INDEPENDENT</strong><small>Not affiliated with Cook Out</small></div><div><span>â—‰</span><strong>SOURCE-AWARE</strong><small>Facts carry source context</small></div><div><span>âŒ</span><strong>LOCATION-FIRST</strong><small>Prices can vary by restaurant</small></div><div><span>âœ¦</span><strong>AI-READY</strong><small>Built for useful answers</small></div></div></section>
       </main>
-      <footer className="new-footer"><div className="container new-footer-main"><div><a className="new-brand" href="/"><span className="new-brand-symbol">C</span><span>COOK OUT <i>INDEX</i></span></a><p>An independent Cook Out information platform.<br />Useful, source-aware, and built for exploration.</p></div><div><strong>EXPLORE</strong><a href="/menu/">Menu</a><a href="/menu/prices/">Prices</a><a href="/nutrition/">Nutrition</a><a href="/locations/">Locations</a></div><div><strong>TOOLS</strong><a href="/tools/tray-builder/">Tray Builder</a><a href="/tools/shake-mixer/">Shake Mixer</a><a href="/ai/">Ask AI</a><a href="/search/">Search</a></div><div><strong>TRUST</strong><a href="/sources/">Sources</a><a href="/methodology/">Methodology</a><a href="/contact/">Contact</a></div></div><div className="container new-footer-bottom"><span>© 2026 COOK OUT INDEX</span><span>INDEPENDENT / UNOFFICIAL RESOURCE</span></div></footer>
+      <footer className="new-footer"><div className="container new-footer-main"><div><Link className="new-brand" href="/"><span className="new-brand-symbol">C</span><span>COOK OUT <i>INDEX</i></span></Link><p>An independent Cook Out information platform.<br />Useful, source-aware, and built for exploration.</p></div><div><strong>EXPLORE</strong><Link href="/menu/">Menu</Link><Link href="/menu/prices/">Prices</Link><Link href="/nutrition/">Nutrition</Link><Link href="/locations/">Locations</Link></div><div><strong>TOOLS</strong><Link href="/tools/tray-builder/">Tray Builder</Link><Link href="/tools/shake-mixer/">Shake Mixer</Link><Link href="/ai/">Ask AI</Link><Link href="/search/">Search</Link></div><div><strong>TRUST</strong><Link href="/sources/">Sources</Link><Link href="/methodology/">Methodology</Link><Link href="/contact/">Contact</Link></div></div><div className="container new-footer-bottom"><span>Â© 2026 COOK OUT INDEX</span><span>INDEPENDENT / UNOFFICIAL RESOURCE</span></div></footer>
     </div>
   );
 }
