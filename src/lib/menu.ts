@@ -1,4 +1,4 @@
-export type MenuItem = {
+﻿export type MenuItem = {
   name: string;
   slug: string;
   category: string;
@@ -10,6 +10,8 @@ export type MenuItem = {
     calories: number;
     protein_g: number;
     sodium_mg: number;
+    fat_g?: number;
+    carbs_g?: number;
   };
   status: "source-checked" | "benchmark-verified";
 };

@@ -1,38 +1,22 @@
+﻿-- ============================================================================
+-- COOK OUT ENTERPRISE CMS & PAGE BUILDER - MIGRATION 0015 (CLOUDFLARE D1)
 -- ============================================================================
--- COOK OUT ENTERPRISE CMS & PAGE BUILDER - DATABASE SCHEMA (CLOUDFLARE D1)
--- ============================================================================
 
--- 1. GLOBAL SITE SETTINGS (Theme, Brand Colors, Global Scripts, Logo)
-CREATE TABLE IF NOT EXISTS site_settings (
-  key TEXT PRIMARY KEY NOT NULL,
-  value TEXT NOT NULL,
-  description TEXT,
-  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
-);
+-- Add layout_type column to existing cms_pages table
+ALTER TABLE cms_pages ADD COLUMN layout_type TEXT NOT NULL DEFAULT 'default';
 
--- 2. DYNAMIC PAGES REGISTRY (Like WordPress Pages / Posts)
-CREATE TABLE IF NOT EXISTS cms_pages (
-  id TEXT PRIMARY KEY NOT NULL,
-  title TEXT NOT NULL,
-  slug TEXT UNIQUE NOT NULL,
-  status TEXT NOT NULL CHECK(status IN ('draft', 'published', 'archived')) DEFAULT 'draft',
-  layout_type TEXT NOT NULL DEFAULT 'default',
-  created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
-);
-
--- 3. ELEMENTOR-STYLE PAGE SECTIONS (Modular Re-orderable Layout Blocks)
+-- 1. ELEMENTOR-STYLE PAGE SECTIONS
 CREATE TABLE IF NOT EXISTS cms_page_sections (
   id TEXT PRIMARY KEY NOT NULL,
   page_id TEXT NOT NULL REFERENCES cms_pages(id) ON DELETE CASCADE,
   component_type TEXT NOT NULL CHECK(component_type IN (
-    'Hero', 
-    'MenuGrid', 
-    'AccordionFAQ', 
-    'ReviewCards', 
-    'TrustStrip', 
-    'FeatureBlocks', 
-    'RichText', 
+    'Hero',
+    'MenuGrid',
+    'AccordionFAQ',
+    'ReviewCards',
+    'TrustStrip',
+    'FeatureBlocks',
+    'RichText',
     'CallToAction'
   )),
   order_index INTEGER NOT NULL DEFAULT 0,
@@ -42,7 +26,7 @@ CREATE TABLE IF NOT EXISTS cms_page_sections (
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
--- 4. SECTION COMPONENT DATA (Raw JSON Props mapped to Sections)
+-- 2. SECTION COMPONENT DATA
 CREATE TABLE IF NOT EXISTS cms_component_data (
   id TEXT PRIMARY KEY NOT NULL,
   section_id TEXT UNIQUE NOT NULL REFERENCES cms_page_sections(id) ON DELETE CASCADE,
@@ -51,7 +35,7 @@ CREATE TABLE IF NOT EXISTS cms_component_data (
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
--- 5. DEEP SEO, AEO, GEO & SOCIAL METADATA (RankMath / Yoast Quality)
+-- 3. DEEP SEO, AEO, GEO & SOCIAL METADATA
 CREATE TABLE IF NOT EXISTS cms_seo_metadata (
   id TEXT PRIMARY KEY NOT NULL,
   entity_type TEXT NOT NULL CHECK(entity_type IN ('page', 'menu_item', 'category', 'global')),
@@ -71,7 +55,7 @@ CREATE TABLE IF NOT EXISTS cms_seo_metadata (
   UNIQUE(entity_type, entity_id)
 );
 
--- 6. FULL 140+ COOK OUT MENU PRODUCTS (Granular Nutritional & Pricing Layer)
+-- 4. FULL 140+ COOK OUT MENU PRODUCTS
 CREATE TABLE IF NOT EXISTS menu_products (
   id TEXT PRIMARY KEY NOT NULL,
   category_id TEXT NOT NULL,
@@ -98,7 +82,7 @@ CREATE TABLE IF NOT EXISTS menu_products (
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
--- 7. 301 / 302 REDIRECTS ENGINE (Zero 404s Architecture)
+-- 5. 301 / 302 REDIRECTS ENGINE
 CREATE TABLE IF NOT EXISTS cms_redirects (
   id TEXT PRIMARY KEY NOT NULL,
   source_path TEXT UNIQUE NOT NULL,
@@ -109,7 +93,7 @@ CREATE TABLE IF NOT EXISTS cms_redirects (
   created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
--- 8. THIRD-PARTY TRACKING & MONETIZATION CODE INJECTIONS
+-- 6. THIRD-PARTY TRACKING & MONETIZATION CODE INJECTIONS
 CREATE TABLE IF NOT EXISTS cms_code_injections (
   id TEXT PRIMARY KEY NOT NULL,
   provider_name TEXT NOT NULL,
@@ -119,7 +103,6 @@ CREATE TABLE IF NOT EXISTS cms_code_injections (
   updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
 );
 
--- 9. PERFORMANCE INDEXES (Edge Query Optimization)
 CREATE INDEX IF NOT EXISTS idx_cms_pages_slug ON cms_pages(slug);
 CREATE INDEX IF NOT EXISTS idx_page_sections_page_order ON cms_page_sections(page_id, order_index);
 CREATE INDEX IF NOT EXISTS idx_seo_entity ON cms_seo_metadata(entity_type, entity_id);

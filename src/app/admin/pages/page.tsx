@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -160,7 +160,7 @@ export default function PagesStudio() {
         ) : (
           <div className="card" style={{ textAlign: "center", padding: 40 }}>
             <h3>No Custom Dynamic Pages Yet</h3>
-            <p className="muted">Click "+ Create New Page" to build your first custom page with dynamic modular sections.</p>
+            <p className="muted">Click &ldquo;+ Create New Page&rdquo; to build your first custom page with dynamic modular sections.</p>
           </div>
         )}
       </div>
