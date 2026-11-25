@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+// Initialize OpenNext local Cloudflare context for dev mode
+initOpenNextCloudflareForDev();
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -15,4 +20,5 @@ const nextConfig: NextConfig = {
     }];
   },
 };
+
 export default nextConfig;
