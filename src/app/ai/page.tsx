@@ -3,6 +3,7 @@ import AIAssistant from "@/components/ai-assistant";
 export const metadata = {
   title: "Cook Out AI Assistant",
   description: "Ask the Cook Out Menu AI assistant about menu items, nutrition, prices, trays, shakes, locations and site information.",
+  alternates: { canonical: "/ai/" },
 };
 
 export default function AIPage() {

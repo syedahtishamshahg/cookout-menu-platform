@@ -2,7 +2,7 @@ import Link from "next/link";
 import { listNutrition } from "@/lib/repository";
 
 export const dynamic="force-dynamic";
-export const metadata={title:"Cook Out Nutrition",description:"Source-aware Cook Out nutrition information including calories, protein and sodium."};
+export const metadata={title:"Cook Out Nutrition",description:"Source-aware Cook Out nutrition information including calories, protein and sodium.",alternates:{canonical:"/nutrition/"}};
 
 export default async function Nutrition(){
   const items=await listNutrition();

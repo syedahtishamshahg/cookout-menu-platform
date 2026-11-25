@@ -1,4 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getDatabase } from "@/lib/db";
+import { clientKey, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { listMenuItems, listNutrition } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
@@ -91,6 +93,17 @@ export async function POST(request: Request) {
 
     if (!ai?.run) {
       return json({ answer: fallback(last), mode: "local-fallback" });
+    }
+
+    // Protect the Workers AI binding from abuse. Fails open if the limiter is
+    // unavailable so the assistant keeps working during a database hiccup.
+    try {
+      const limit = await consumeRateLimit(getDatabase(env), "ai:" + clientKey(request), 40, 3600);
+      if (!limit.allowed) {
+        return json(tooManyRequests(limit.retryAfterSeconds).body, 429);
+      }
+    } catch {
+      // Limiter degraded; continue without throttling.
     }
 
     let dataContext = "Published site data is temporarily unavailable. Do not invent specific facts.";

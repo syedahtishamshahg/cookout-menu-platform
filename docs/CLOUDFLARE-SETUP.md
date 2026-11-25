@@ -4,27 +4,52 @@
 Create a D1 database named `cookout-menu` in the intended Cloudflare account.
 
 ## 2. Configure binding
-Copy `wrangler.toml.example` to `wrangler.toml` and replace the placeholder database ID with the real ID.
+The binding lives in `wrangler.toml`:
+
+```toml
+[[d1_databases]]
+binding = "DB"
+database_name = "cookout-menu"
+database_id = "<your database id>"
+migrations_dir = "db/migrations"
+```
+
+`wrangler.toml` is committed in this repository and contains the database **id** (not a credential).
+If you prefer environment-specific config, keep the real `database_id` out of Git and inject it at
+deploy time.
 
 ## 3. Apply migrations
-Apply migrations in order:
-- db/migrations/0001_initial.sql
-- db/migrations/0002_admin_audit.sql
-- db/migrations/0003_hardening.sql
+The `db/migrations/` directory is the source of truth. Do **not** apply `db/schema.sql` to production —
+it exists so the schema can be reviewed in one file and is parity-tested against the migrations.
 
-Do not commit `wrangler.toml` if it contains environment-specific values that should remain private.
+```bash
+npx wrangler d1 migrations apply cookout-menu --remote
+```
+
+Migrations `0010`–`0014` are required before deploying the current code. See
+[DEPLOY-CHECKLIST.md](DEPLOY-CHECKLIST.md).
 
 ## 4. Runtime
-The web runtime must expose the D1 binding as `DB`. The repository's database helper should receive that server-side environment.
+The Worker exposes the D1 binding as `DB` (see `wrangler.toml` and `src/lib/db.ts`). All database
+access goes through `src/lib/repository.ts`, server-side only.
 
 ## 5. Secrets
-Use Cloudflare secrets/environment configuration for authentication and Turnstile secrets. Never place secrets in client code, GitHub source, or public variables.
+Set these as Worker secrets (never in source or client code):
+
+| Secret | Purpose |
+|---|---|
+| `OWNER_EMAIL` | allowlist for owner registration and login |
+| `RESEND_API_KEY` | sends the registration verification code |
+| `RESEND_FROM_EMAIL` | sender address for that code |
+
+`ADMIN_AUTH_SECRET` is not used by the current code. Turnstile is not enabled; the correction form is
+protected by rate limiting and a honeypot instead.
 
 ## 6. Pre-launch verification
 Confirm:
-- D1 queries succeed.
-- migrations are applied.
-- admin auth works server-side.
-- public forms are rate-limited.
-- Turnstile is enforced where required.
-- production domain is configured.
+
+- D1 queries succeed (`/api/health/db`).
+- all migrations are applied (`wrangler d1 migrations list cookout-menu --remote`).
+- admin registration/login works server-side.
+- public forms are rate-limited (submit 6 corrections within an hour → the 6th returns 429).
+- the production domain is configured and canonical URLs point at it.

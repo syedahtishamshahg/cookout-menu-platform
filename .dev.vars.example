@@ -1,3 +1,10 @@
 # Local development only. Never commit real values.
-ADMIN_AUTH_SECRET="generate-a-long-random-secret"
-TURNSTILE_SECRET_KEY="your-local-test-secret"
+# Copy to `.dev.vars` (which is gitignored) before running `npm run preview`.
+#
+# Only these three are read by the code (src/app/api/admin/auth/route.ts):
+OWNER_EMAIL="owner@example.com"
+RESEND_API_KEY="re_your_local_test_key"
+RESEND_FROM_EMAIL="Cook Out Index <no-reply@example.com>"
+
+# Optional / not implemented yet:
+# TURNSTILE_SECRET_KEY="..."   # Turnstile is not wired up; rate limiting + honeypot are used instead

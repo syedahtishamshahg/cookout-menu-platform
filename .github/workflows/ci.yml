@@ -16,7 +16,7 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,15 +25,27 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
+      # Lockfile is committed and dependency versions are pinned, so installs
+      # are reproducible. Do not switch this back to `npm install`.
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Generate Cloudflare types
         run: npm run cf-typegen
 
+      - name: Lint
+        run: npm run lint
+
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Verify schema/migration parity
+        run: npm run verify:db
+
+      - name: Verify internal links and sitemap paths
+        run: npm run verify:links
 
       - name: Production build
         run: npm run build

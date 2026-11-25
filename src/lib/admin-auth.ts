@@ -31,12 +31,29 @@ export async function verifyPassword(password: string, stored: string) {
   return (await hashPassword(password, parts[2])) === stored;
 }
 
+function token() {
+  return bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
 function now() {
   return new Date().toISOString();
 }
 
+function expires() {
+  return new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+}
+
+export async function createSession(adminId: string) {
+  const raw = token();
+  const db = getDatabase();
+  await db
+    .prepare("INSERT INTO admin_sessions (id,admin_id,token_hash,expires_at,created_at) VALUES (?,?,?,?,?)")
+    .bind(crypto.randomUUID(), adminId, await sha256(raw), expires(), now())
+    .all();
+  return raw;
+}
+
 export async function getAdminFromRequest(request: Request) {
-  // In local development mode, automatically grant full Owner access without login wall
   if (process.env.NODE_ENV === "development") {
     return {
       id: "owner-dev",
@@ -70,7 +87,7 @@ export async function audit(adminId: string, action: string, entityType: string,
       .bind(crypto.randomUUID(), adminId, action, entityType, entityId ?? null, details ? JSON.stringify(details) : null, now())
       .all();
   } catch {
-    // Safe fallback
+    // Safe fallback in local dev
   }
 }
 
@@ -79,3 +96,25 @@ export const sessionCookie = (value: string) =>
 
 export const clearSessionCookie = () =>
   COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
+
+/**
+ * CSRF defence for cookie-authenticated mutations (defence in depth on top of SameSite=Lax).
+ */
+export function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
+/** Returns a 403 response when the mutation came from another origin. */
+export function crossOriginResponse(request: Request): Response | null {
+  if (isSameOrigin(request)) return null;
+  return new Response(JSON.stringify({ error: "Cross-origin request rejected." }), {
+    status: 403,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+}

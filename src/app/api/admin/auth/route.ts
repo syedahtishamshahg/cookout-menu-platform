@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { createSession, getAdminFromRequest, hashPassword, sessionCookie, verifyPassword, audit } from "@/lib/admin-auth";
+import { createSession, crossOriginResponse, getAdminFromRequest, hashPassword, sessionCookie, verifyPassword, audit } from "@/lib/admin-auth";
 import { getDatabase } from "@/lib/db";
+import { clientKey, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 type Env = { OWNER_EMAIL?: string; RESEND_API_KEY?: string; RESEND_FROM_EMAIL?: string };
@@ -14,11 +15,24 @@ async function sendCode(email:string,code:string,e:Env){
  if(!response.ok)throw new Error("Email provider rejected the message. Check your sender configuration.");
 }
 export async function POST(request:Request){
+ const blocked=crossOriginResponse(request); if(blocked) return blocked;
  try{
   const contentType=request.headers.get("content-type")||"";
   const body=(contentType.includes("application/json")?await request.json():Object.fromEntries((await request.formData()).entries())) as Record<string,string>;
   const action=body.action||"login",email=norm(String(body.email||"")),password=String(body.password||"");
   const db=getDatabase(),e=getEnv();
+  // Brute-force protection. Degrades open (logged) if the limiter table is absent,
+  // so a missing migration can never lock the owner out of the account.
+  try{
+   const ipLimit=await consumeRateLimit(db,"auth:"+clientKey(request),20,600);
+   if(!ipLimit.allowed){const limited=tooManyRequests(ipLimit.retryAfterSeconds);return NextResponse.json(limited.body,{status:429,headers:limited.headers});}
+  }catch(err){console.warn("[admin-auth] rate limiter unavailable",err instanceof Error?err.message:String(err));}
+  if(action==="login"&&email){
+   try{
+    const emailLimit=await consumeRateLimit(db,"login:"+email,8,900);
+    if(!emailLimit.allowed){const limited=tooManyRequests(emailLimit.retryAfterSeconds);return NextResponse.json(limited.body,{status:429,headers:limited.headers});}
+   }catch{/* fail open, see above */}
+  }
   if(action==="request-code"){
    const ownerEmail=norm(e.OWNER_EMAIL||"");
    if(!ownerEmail||!e.RESEND_API_KEY||!e.RESEND_FROM_EMAIL)return reply({error:"Owner email verification is not configured. Configure OWNER_EMAIL, RESEND_API_KEY and RESEND_FROM_EMAIL in Cloudflare Worker secrets."},503);

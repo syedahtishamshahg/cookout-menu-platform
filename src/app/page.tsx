@@ -1,4 +1,4 @@
-import AIAssistant from "@/components/ai-assistant";
+﻿import Link from "next/link";
 import HeaderSearch from "@/components/header-search";
 
 const discovery = [
@@ -10,7 +10,6 @@ const discovery = [
   ["LOCATION FINDER", "Explore stores & hours", "/locations/", "06"],
 ];
 
-// All 10 core categories with dedicated individual category routes
 const categories = [
   ["BURGERS", "01", "/menu/category/burgers/"],
   ["CHICKEN", "02", "/menu/category/chicken/"],
@@ -29,19 +28,19 @@ export default function Home() {
     <div className="new-home">
       <header className="new-header">
         <div className="container new-nav">
-          <a className="new-brand" href="/" aria-label="Cook Out Menu">
+          <Link className="new-brand" href="/" aria-label="Cook Out Menu">
             <span className="new-brand-logo" aria-hidden="true">CO</span>
             <span>COOK OUT <i>INDEX</i></span>
-          </a>
+          </Link>
           <nav className="new-navlinks" aria-label="Main navigation">
-            <a href="/menu/">Menu</a>
-            <a href="/menu/prices/">Prices</a>
-            <a href="/nutrition/">Nutrition</a>
-            <a href="/locations/">Locations</a>
-            <a href="/tools/">Tools</a>
+            <Link href="/menu/">Menu</Link>
+            <Link href="/menu/prices/">Prices</Link>
+            <Link href="/nutrition/">Nutrition</Link>
+            <Link href="/locations/">Locations</Link>
+            <Link href="/tools/">Tools</Link>
           </nav>
           <div className="new-nav-actions">
-            <a className="new-ai-link" href="/ai/">✦ Ask AI</a>
+            <Link className="new-ai-link" href="/ai/">✦ Ask AI</Link>
             <HeaderSearch />
           </div>
         </div>
@@ -73,8 +72,8 @@ export default function Home() {
                 <button type="submit">SEARCH</button>
               </form>
               <div className="index-hero-links">
-                <a href="/menu/">EXPLORE MENU <b>↗</b></a>
-                <a href="/ai/">ASK COOK OUT AI <b>✦</b></a>
+                <Link href="/menu/">EXPLORE MENU <b>↗</b></Link>
+                <Link href="/ai/">ASK COOK OUT AI <b>✦</b></Link>
               </div>
             </div>
             <div className="index-hero-visual" aria-hidden="true">
@@ -86,7 +85,7 @@ export default function Home() {
                   <small>Explore menu items, nutrition and price information</small>
                 </div>
               </div>
-              <span className="visual-tag tag-one">MENU<br /><b>18+</b> ITEMS</span>
+              <span className="visual-tag tag-one">MENU<br /><b>140</b> ITEMS</span>
               <span className="visual-tag tag-two">AI<br /><b>24/7</b> GUIDE</span>
               <span className="visual-tag tag-three">SOURCE<br /><b>FIRST</b></span>
               <span className="visual-tag tag-four">NUTRITION<br /><b>CHECKED</b></span>
@@ -108,7 +107,7 @@ export default function Home() {
             <div className="statement-copy">
               <p>We are building a practical Cook Out intelligence layer — part menu guide, part nutrition explorer, part price tracker, part AI assistant.</p>
               <p>Information is separated from estimates, location variation is surfaced, and important claims stay tied to sources.</p>
-              <a href="/methodology/">READ OUR METHODOLOGY ↗</a>
+              <Link href="/methodology/">READ OUR METHODOLOGY ↗</Link>
             </div>
           </div>
         </section>
@@ -120,18 +119,18 @@ export default function Home() {
                 <span className="index-label">02 / DISCOVER</span>
                 <h2>One system.<br /><em>Six ways in.</em></h2>
               </div>
-              <a href="/tools/">ALL TOOLS ↗</a>
+              <Link href="/tools/">ALL TOOLS ↗</Link>
             </div>
             <div className="discovery-grid">
               {discovery.map(([title, text, href, num]) => (
-                <a href={href} className="discovery-card" key={href}>
+                <Link href={href} className="discovery-card" key={href}>
                   <span>{num}</span>
                   <div>
                     <small>{title}</small>
                     <h3>{text}</h3>
                   </div>
                   <b>↗</b>
-                </a>
+                </Link>
               ))}
             </div>
           </div>
@@ -144,15 +143,15 @@ export default function Home() {
                 <span className="index-label">03 / MENU INDEX</span>
                 <h2>Pick a lane.</h2>
               </div>
-              <a href="/menu/">FULL MENU ↗</a>
+              <Link href="/menu/">FULL MENU ↗</Link>
             </div>
             <div className="category-index">
               {categories.map(([name, num, href]) => (
-                <a href={href} key={name}>
+                <Link href={href} key={name}>
                   <span>{num}</span>
                   <strong>{name}</strong>
                   <b>↗</b>
-                </a>
+                </Link>
               ))}
             </div>
           </div>
@@ -171,18 +170,18 @@ export default function Home() {
                 <span>SHAKES</span>
                 <span>PRICES</span>
               </div>
-              <a className="ai-feature-btn" href="/ai/">OPEN COOK OUT ASSISTANT <b>✦</b></a>
+              <Link className="ai-feature-btn" href="/ai/">OPEN COOK OUT ASSISTANT <b>✦</b></Link>
             </div>
             <div className="ai-console">
               <div className="console-top">
                 <span>CO / AI</span>
                 <span>LIVE WORKBENCH</span>
               </div>
-              <div className="console-q">“What can I order if I want high protein?”</div>
+              <div className="console-q">&ldquo;What can I order if I want high protein?&rdquo;</div>
               <div className="console-line" />
               <div className="console-answer">
                 <span>AI</span>
-                <p>Let’s narrow it down using the nutrition data currently published on this site. I’ll avoid filling gaps with guesses.</p>
+                <p>Let&rsquo;s narrow it down using the nutrition data currently published on this site. I&rsquo;ll avoid filling gaps with guesses.</p>
               </div>
               <div className="console-input">Ask anything about Cook Out... <b>↑</b></div>
             </div>
@@ -218,31 +217,31 @@ export default function Home() {
       <footer className="new-footer">
         <div className="container new-footer-main">
           <div>
-            <a className="new-brand" href="/">
+            <Link className="new-brand" href="/">
               <span className="new-brand-symbol">C</span>
               <span>COOK OUT <i>INDEX</i></span>
-            </a>
+            </Link>
             <p>An independent Cook Out information platform.<br />Useful, source-aware, and built for exploration.</p>
           </div>
           <div>
             <strong>EXPLORE</strong>
-            <a href="/menu/">Menu</a>
-            <a href="/menu/prices/">Prices</a>
-            <a href="/nutrition/">Nutrition</a>
-            <a href="/locations/">Locations</a>
+            <Link href="/menu/">Menu</Link>
+            <Link href="/menu/prices/">Prices</Link>
+            <Link href="/nutrition/">Nutrition</Link>
+            <Link href="/locations/">Locations</Link>
           </div>
           <div>
             <strong>TOOLS</strong>
-            <a href="/tools/tray-builder/">Tray Builder</a>
-            <a href="/tools/shake-mixer/">Shake Mixer</a>
-            <a href="/ai/">Ask AI</a>
-            <a href="/search/">Search</a>
+            <Link href="/tools/tray-builder/">Tray Builder</Link>
+            <Link href="/tools/shake-mixer/">Shake Mixer</Link>
+            <Link href="/ai/">Ask AI</Link>
+            <Link href="/search/">Search</Link>
           </div>
           <div>
             <strong>TRUST</strong>
-            <a href="/sources/">Sources</a>
-            <a href="/methodology/">Methodology</a>
-            <a href="/contact/">Contact</a>
+            <Link href="/sources/">Sources</Link>
+            <Link href="/methodology/">Methodology</Link>
+            <Link href="/contact/">Contact</Link>
           </div>
         </div>
         <div className="container new-footer-bottom">

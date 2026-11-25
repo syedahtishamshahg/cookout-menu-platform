@@ -1,15 +1,30 @@
 # Database Setup
 
-The repository now contains a D1-compatible schema and starter category seed.
+The `db/migrations/` directory is the **source of truth** for the schema. `db/schema.sql` is a
+single-file snapshot of the result of all migrations and is checked for parity by `npm run verify:db`.
 
 ## Production setup
-1. Create a Cloudflare D1 database named cookout-menu.
-2. Add its real database ID to deployment configuration.
-3. Apply db/schema.sql.
-4. Apply db/seed.sql.
-5. Configure the runtime DB binding.
+
+1. Create a Cloudflare D1 database named `cookout-menu`.
+2. Put its id in `wrangler.toml` (`database_id`) or inject it at deploy time.
+3. Apply every migration in order:
+
+   ```bash
+   npx wrangler d1 migrations apply cookout-menu --remote
+   ```
+
+4. Optionally seed categories (`db/seed.sql`) — the migrations already insert them safely with
+   `INSERT OR IGNORE`.
+5. Configure the runtime `DB` binding (`wrangler.toml`).
 6. Keep credentials and secrets out of Git.
 
-Do not insert prices or nutrition values unless the record has source and capture/verification metadata.
+Do **not** apply `db/schema.sql` to production: it is a review snapshot, not a migration step.
 
-Schema changes should be documented and handled through migrations. Back up important data before destructive changes.
+## Rules
+
+- Do not insert prices, nutrition, locations or hours unless the record has a source and a
+  capture/verification date.
+- Schema changes go through a new numbered migration first, then `db/schema.sql` is updated to match.
+  `npm run verify:db` fails the build if the two drift.
+- Back up important data before a destructive change. Migration `0011` copies unsourced nutrition rows
+  to `nutrition_quarantine` before removing them.
