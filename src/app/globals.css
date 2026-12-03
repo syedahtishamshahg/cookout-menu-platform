@@ -360,3 +360,24 @@ html.dark .card,.dark [class*="card"]{background:#1a1816;border-color:#3a342f}
 .new-home .hero-feature-caption strong{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:900px){.new-home .hero-feature-photo{aspect-ratio:5/4;max-height:none}}
 @media(max-width:560px){.new-home .hero-feature-photo{aspect-ratio:4/3}}
+
+/* Unified Dark-Glass Theme for all Admin Subpages */
+.studio-subpage .container{width:100%!important;max-width:100%!important;padding:0!important;margin:0!important}
+.studio-subpage .section{padding:0!important}
+.studio-subpage .eyebrow{color:#ff9b75}
+.studio-subpage h1{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.045em;margin:8px 0 10px;color:#f7f2eb}
+.studio-subpage h2{font-size:18px;letter-spacing:-.02em;color:#f7f2eb;margin:0 0 8px}
+.studio-subpage .muted{color:#a5a099!important;font-size:13px}
+.studio-subpage .card,.studio-subpage .admin-product-row{background:linear-gradient(155deg,rgba(255,255,255,.045),rgba(255,255,255,.015))!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:16px!important;color:#f7f2eb!important;box-shadow:0 12px 35px rgba(0,0,0,.22)!important}
+.studio-subpage label{display:grid;gap:7px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c9c2b8}
+.studio-subpage input,.studio-subpage textarea,.studio-subpage select{background:#121110!important;color:#f7f2eb!important;border:1px solid rgba(255,255,255,.15)!important;border-radius:10px!important;padding:11px 13px!important;font-size:14px;text-transform:none;letter-spacing:normal;font-weight:400}
+.studio-subpage input:focus,.studio-subpage textarea:focus,.studio-subpage select:focus{outline:none;border-color:#ff7946!important;box-shadow:0 0 0 3px rgba(255,121,70,.16)}
+.studio-subpage .btn,.studio-subpage button:not([aria-label="Log out"]){border-radius:10px!important;font-weight:750;transition:transform .16s ease,opacity .16s ease}
+.studio-subpage .btn-dark,.studio-subpage .admin-product-fields>button{background:linear-gradient(135deg,#ff7946,#d9412b)!important;color:#fff!important;border:0!important;padding:11px 18px!important}
+.studio-subpage .btn-dark:hover,.studio-subpage .admin-product-fields>button:hover{transform:translateY(-1px)}
+.studio-subpage .admin-notice{padding:12px 15px;border:1px solid rgba(108,206,134,.35);background:rgba(108,206,134,.1);color:#a7e3b6;border-radius:10px;font-size:13px;font-weight:600}
+.studio-subpage .admin-error{padding:12px 15px;border:1px solid rgba(240,90,40,.45);background:rgba(240,90,40,.14);color:#ffc5b3;border-radius:10px;font-size:13px}
+.studio-subpage table th{color:#9e978e;border-bottom:1px solid rgba(255,255,255,.1)}
+.studio-subpage table td{color:#ece6de;border-bottom:1px solid rgba(255,255,255,.06)}
+.studio-subpage .admin-product-thumb{background:#121110;border:1px solid rgba(255,255,255,.08)}
+.studio-subpage .admin-product-title small{color:#a5a099}

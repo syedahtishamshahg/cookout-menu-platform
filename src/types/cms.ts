@@ -1,8 +1,4 @@
-// ============================================================================
-// COOK OUT ENTERPRISE CMS - STRICT TYPESCRIPT CONTRACTS (V8 EDGE RUNTIME)
-// ============================================================================
-
-export type PageStatus = "draft" | "published" | "archived";
+﻿export type PageStatus = "draft" | "published" | "archived";
 
 export type ComponentType =
   | "Hero"
@@ -13,6 +9,14 @@ export type ComponentType =
   | "FeatureBlocks"
   | "RichText"
   | "CallToAction";
+
+export interface NavigationItem {
+  id: string;
+  label: string;
+  href: string;
+  is_external?: boolean;
+  sort_order: number;
+}
 
 export interface SiteSettings {
   site_name: string;
@@ -26,18 +30,27 @@ export interface SiteSettings {
   background_color: string;
   font_heading: string;
   font_body: string;
+  hero_kicker: string;
+  hero_headline: string;
+  hero_subheadline: string;
+  hero_video_url: string;
+  hero_poster_url: string;
+  trust_bar_text: string;
+  meta_title_template: string;
+  meta_default_description: string;
+  google_verification_code: string;
+  bing_verification_code: string;
+  robots_txt_allow_ai: string;
+  adsense_publisher_id: string;
+  ads_enabled: string;
+  header_ad_code: string;
+  in_menu_ad_code: string;
+  footer_ad_code: string;
+  delivery_affiliate_url: string;
   navbar_links: NavigationItem[];
   footer_links: NavigationItem[];
   header_scripts: string;
   footer_scripts: string;
-}
-
-export interface NavigationItem {
-  id: string;
-  label: string;
-  href: string;
-  is_external?: boolean;
-  sort_order: number;
 }
 
 export interface CmsPage {
@@ -57,75 +70,9 @@ export interface PageSection {
   order_index: number;
   is_visible: boolean;
   custom_css_class?: string;
-  data: ComponentDataPayload;
-  style: ComponentStylePayload;
+  data: Record<string, unknown>;
+  style: Record<string, unknown>;
 }
-
-// ==================== ELEMENTOR COMPONENT DATA SCHEMAS ====================
-
-export interface HeroComponentData {
-  kicker: string;
-  headline: string;
-  subheadline: string;
-  background_type: "video" | "image" | "gradient";
-  video_url?: string;
-  poster_image_url?: string;
-  badge_list: string[];
-  cta_primary_label: string;
-  cta_primary_url: string;
-  cta_secondary_label: string;
-  cta_secondary_url: string;
-}
-
-export interface MenuGridComponentData {
-  title: string;
-  subtitle: string;
-  category_filter: string; // 'all' or specific slug
-  items_per_page: number;
-  show_macros: boolean;
-  show_pricing: boolean;
-}
-
-export interface AccordionFAQComponentData {
-  heading: string;
-  subheading?: string;
-  items: Array<{
-    id: string;
-    question: string;
-    answer: string;
-  }>;
-}
-
-export interface TrustStripComponentData {
-  items: Array<{
-    id: string;
-    icon: string;
-    title: string;
-    subtitle: string;
-  }>;
-}
-
-export interface RichTextComponentData {
-  html_content: string;
-}
-
-export type ComponentDataPayload =
-  | HeroComponentData
-  | MenuGridComponentData
-  | AccordionFAQComponentData
-  | TrustStripComponentData
-  | RichTextComponentData
-  | Record<string, unknown>;
-
-export interface ComponentStylePayload {
-  padding_top?: string;
-  padding_bottom?: string;
-  background_override?: string;
-  text_align?: "left" | "center" | "right";
-  border_bottom?: boolean;
-}
-
-// ==================== SEO & SCHEMA METADATA ====================
 
 export interface SeoMetadataRecord {
   id: string;
@@ -144,32 +91,6 @@ export interface SeoMetadataRecord {
   custom_schema_json?: string;
 }
 
-// ==================== 140+ MENU PRODUCT ENTITY ====================
-
-export interface MenuProductRecord {
-  id: string;
-  category_id: string;
-  category_name: string;
-  category_slug: string;
-  name: string;
-  slug: string;
-  description: string;
-  price_min: number | null;
-  price_max: number | null;
-  price_text: string | null;
-  calories: number | null;
-  protein_g: number | null;
-  sodium_mg: number | null;
-  fat_g: number | null;
-  carbs_g: number | null;
-  image_url: string | null;
-  image_alt: string | null;
-  tray_eligible: boolean;
-  tray_role: "main" | "side" | "drink" | "none";
-  is_available: boolean;
-  sort_order: number;
-}
-
 export interface RedirectRecord {
   id: string;
   source_path: string;
@@ -177,12 +98,4 @@ export interface RedirectRecord {
   status_code: 301 | 302;
   is_active: boolean;
   hit_count: number;
-}
-
-export interface CodeInjectionRecord {
-  id: string;
-  provider_name: string;
-  code_snippet: string;
-  placement: "head" | "body_start" | "body_end";
-  is_active: boolean;
 }

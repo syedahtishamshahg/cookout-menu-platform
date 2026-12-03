@@ -1,5 +1,9 @@
-﻿import Link from "next/link";
+﻿import type { CSSProperties } from "react";
+import Link from "next/link";
 import HeaderSearch from "@/components/header-search";
+import { fetchSiteSettings } from "@/lib/cms-db";
+
+export const dynamic = "force-dynamic";
 
 const discovery = [
   ["MENU INDEX", "Every category, searchable", "/menu/", "01"],
@@ -23,21 +27,32 @@ const categories = [
   ["TRAYS", "10", "/menu/category/trays/"],
 ];
 
-export default function Home() {
+export default async function Home() {
+  const s = await fetchSiteSettings();
+
+  const themeVars = {
+    "--red": s.primary_color,
+    "--orange": s.primary_color,
+    "--ink": s.secondary_color,
+    "--paper": s.background_color,
+  } as CSSProperties;
+
   return (
-    <div className="new-home">
+    <div className="new-home" style={themeVars}>
       <header className="new-header">
         <div className="container new-nav">
           <Link className="new-brand" href="/" aria-label="Cook Out Menu">
-            <span className="new-brand-logo" aria-hidden="true">CO</span>
-            <span>COOK OUT <i>INDEX</i></span>
+            {s.site_logo_url ? (
+              <img src={s.site_logo_url} alt={s.site_logo_alt} style={{ height: 34, width: "auto", borderRadius: 8 }} />
+            ) : (
+              <span className="new-brand-logo" aria-hidden="true">CO</span>
+            )}
+            <span>{s.site_name}</span>
           </Link>
           <nav className="new-navlinks" aria-label="Main navigation">
-            <Link href="/menu/">Menu</Link>
-            <Link href="/menu/prices/">Prices</Link>
-            <Link href="/nutrition/">Nutrition</Link>
-            <Link href="/locations/">Locations</Link>
-            <Link href="/tools/">Tools</Link>
+            {s.navbar_links.map((nav) => (
+              <Link key={nav.id} href={nav.href}>{nav.label}</Link>
+            ))}
           </nav>
           <div className="new-nav-actions">
             <Link className="new-ai-link" href="/ai/">✦ Ask AI</Link>
@@ -54,18 +69,18 @@ export default function Home() {
             loop
             playsInline
             preload="auto"
-            poster="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1400&q=85"
+            poster={s.hero_poster_url}
             aria-hidden="true"
           >
-            <source src="https://videos.pexels.com/video-files/5920312/5920312-hd_1920_1080_25fps.mp4" type="video/mp4" />
+            <source src={s.hero_video_url} type="video/mp4" />
           </video>
           <div className="index-hero-video-overlay" />
           <div className="index-grid-lines" />
           <div className="container index-hero-inner">
             <div className="index-hero-copy">
-              <div className="index-kicker"><span /> INDEPENDENT MENU INTELLIGENCE · 2026</div>
-              <h1>The Cook Out<br /><em>menu, decoded.</em></h1>
-              <p>Search the menu. Compare nutrition. Build a tray. Explore prices by location. Then ask AI anything.</p>
+              <div className="index-kicker"><span /> {s.hero_kicker}</div>
+              <h1 style={{ fontFamily: s.font_heading }}>{s.hero_headline}</h1>
+              <p style={{ fontFamily: s.font_body }}>{s.hero_subheadline}</p>
               <form className="index-search" action="/search">
                 <span>⌕</span>
                 <input name="q" placeholder="Search burgers, shakes, calories, prices..." aria-label="Search Cook Out" />
@@ -78,7 +93,7 @@ export default function Home() {
             </div>
             <div className="index-hero-visual" aria-hidden="true">
               <div className="hero-feature-photo">
-                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1400&q=85" alt="Close-up burger photograph for menu inspiration" />
+                <img src={s.hero_poster_url} alt="Close-up burger photograph for menu inspiration" />
                 <div className="hero-feature-caption">
                   <span>THE MENU EDIT</span>
                   <strong>Big flavor. No guesswork.</strong>
@@ -97,6 +112,10 @@ export default function Home() {
             <span>UNOFFICIAL · INDEPENDENT · SOURCE-AWARE</span>
           </div>
         </section>
+
+        {s.ads_enabled === "true" && s.in_menu_ad_code && (
+          <div className="container" style={{ padding: "18px 0", textAlign: "center" }} dangerouslySetInnerHTML={{ __html: s.in_menu_ad_code }} />
+        )}
 
         <section className="index-statement">
           <div className="container statement-grid">
@@ -193,7 +212,7 @@ export default function Home() {
             <div>
               <span>✓</span>
               <strong>INDEPENDENT</strong>
-              <small>Not affiliated with Cook Out</small>
+              <small>{s.trust_bar_text}</small>
             </div>
             <div>
               <span>◉</span>
@@ -219,7 +238,7 @@ export default function Home() {
           <div>
             <Link className="new-brand" href="/">
               <span className="new-brand-symbol">C</span>
-              <span>COOK OUT <i>INDEX</i></span>
+              <span>{s.site_name}</span>
             </Link>
             <p>An independent Cook Out information platform.<br />Useful, source-aware, and built for exploration.</p>
           </div>
@@ -245,7 +264,7 @@ export default function Home() {
           </div>
         </div>
         <div className="container new-footer-bottom">
-          <span>© 2026 COOK OUT INDEX</span>
+          <span>© 2026 {s.site_name}</span>
           <span>INDEPENDENT / UNOFFICIAL RESOURCE</span>
         </div>
       </footer>
