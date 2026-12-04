@@ -27,8 +27,31 @@ const categories = [
   ["TRAYS", "10", "/menu/category/trays/"],
 ];
 
+function splitHeadline(text: string): [string, string] {
+  if (text.trim().toLowerCase() === "the cook out menu, decoded.") {
+    return ["The Cook Out", "menu, decoded."];
+  }
+  const words = text.trim().split(/\s+/);
+  if (words.length <= 2) return [text, ""];
+  const cut = Math.ceil(words.length / 2);
+  return [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+}
+
+function renderBrandName(name: string) {
+  const upper = name.trim();
+  if (upper.toUpperCase() === "COOK OUT INDEX") {
+    return (
+      <span>
+        COOK OUT <i>INDEX</i>
+      </span>
+    );
+  }
+  return <span>{upper}</span>;
+}
+
 export default async function Home() {
   const s = await fetchSiteSettings();
+  const [lineOne, lineTwo] = splitHeadline(s.hero_headline);
 
   const themeVars = {
     "--red": s.primary_color,
@@ -47,7 +70,7 @@ export default async function Home() {
             ) : (
               <span className="new-brand-logo" aria-hidden="true">CO</span>
             )}
-            <span>{s.site_name}</span>
+            {renderBrandName(s.site_name)}
           </Link>
           <nav className="new-navlinks" aria-label="Main navigation">
             {s.navbar_links.map((nav) => (
@@ -68,8 +91,7 @@ export default async function Home() {
             muted
             loop
             playsInline
-            preload="auto"
-            poster={s.hero_poster_url}
+            preload="metadata"
             aria-hidden="true"
           >
             <source src={s.hero_video_url} type="video/mp4" />
@@ -79,7 +101,15 @@ export default async function Home() {
           <div className="container index-hero-inner">
             <div className="index-hero-copy">
               <div className="index-kicker"><span /> {s.hero_kicker}</div>
-              <h1 style={{ fontFamily: s.font_heading }}>{s.hero_headline}</h1>
+              <h1 style={{ fontFamily: s.font_heading }}>
+                {lineOne}
+                {lineTwo ? (
+                  <>
+                    <br />
+                    <em>{lineTwo}</em>
+                  </>
+                ) : null}
+              </h1>
               <p style={{ fontFamily: s.font_body }}>{s.hero_subheadline}</p>
               <form className="index-search" action="/search">
                 <span>⌕</span>
@@ -238,7 +268,7 @@ export default async function Home() {
           <div>
             <Link className="new-brand" href="/">
               <span className="new-brand-symbol">C</span>
-              <span>{s.site_name}</span>
+              {renderBrandName(s.site_name)}
             </Link>
             <p>An independent Cook Out information platform.<br />Useful, source-aware, and built for exploration.</p>
           </div>

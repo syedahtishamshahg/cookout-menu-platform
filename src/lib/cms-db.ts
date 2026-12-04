@@ -1,7 +1,8 @@
-﻿import { getDatabase } from "@/lib/db";
+﻿import { cache } from "react";
+import { getDatabase } from "@/lib/db";
 import type { CmsPage, PageSection, SiteSettings, SeoMetadataRecord, RedirectRecord } from "@/types/cms";
 
-export async function fetchSiteSettings(env?: Record<string, unknown>): Promise<SiteSettings> {
+export const fetchSiteSettings = cache(async (env?: Record<string, unknown>): Promise<SiteSettings> => {
   const defaults: SiteSettings = {
     site_name: "COOK OUT INDEX",
     site_tagline: "Independent Menu, Prices & Nutrition Intelligence",
@@ -69,6 +70,8 @@ export async function fetchSiteSettings(env?: Record<string, unknown>): Promise<
     return defaults;
   }
 }
+
+});
 
 export async function fetchPageBySlug(
   env: Record<string, unknown> | undefined,
@@ -148,3 +151,4 @@ export async function matchEdgeRedirect(
     return null;
   }
 }
+

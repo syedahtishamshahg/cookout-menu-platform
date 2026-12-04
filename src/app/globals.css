@@ -381,3 +381,12 @@ html.dark .card,.dark [class*="card"]{background:#1a1816;border-color:#3a342f}
 .studio-subpage table td{color:#ece6de;border-bottom:1px solid rgba(255,255,255,.06)}
 .studio-subpage .admin-product-thumb{background:#121110;border:1px solid rgba(255,255,255,.08)}
 .studio-subpage .admin-product-title small{color:#a5a099}
+
+/* Hero top gap fix: pull hero copy right below top header */
+.new-home .index-hero { min-height: auto !important; }
+.new-home .index-hero-inner { min-height: 520px !important; padding-top: 28px !important; padding-bottom: 40px !important; }
+.new-home .index-hero-copy { padding-top: 0 !important; }
+.new-home .index-hero-copy h1 { margin: 14px 0 18px !important; }
+@media (max-width: 900px) {
+  .new-home .index-hero-inner { min-height: auto !important; padding-top: 22px !important; }
+}
