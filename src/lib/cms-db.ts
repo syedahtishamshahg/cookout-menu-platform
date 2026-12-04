@@ -69,8 +69,6 @@ export const fetchSiteSettings = cache(async (env?: Record<string, unknown>): Pr
   } catch {
     return defaults;
   }
-}
-
 });
 
 export async function fetchPageBySlug(
@@ -151,4 +149,3 @@ export async function matchEdgeRedirect(
     return null;
   }
 }
-
