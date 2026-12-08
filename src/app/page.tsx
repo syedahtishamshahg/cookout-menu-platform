@@ -278,6 +278,7 @@ export default async function Home() {
             <Link href="/menu/prices/">Prices</Link>
             <Link href="/nutrition/">Nutrition</Link>
             <Link href="/locations/">Locations</Link>
+            <Link href="/blog/">Blog &amp; Guides</Link>
           </div>
           <div>
             <strong>TOOLS</strong>
@@ -290,6 +291,7 @@ export default async function Home() {
             <strong>TRUST</strong>
             <Link href="/sources/">Sources</Link>
             <Link href="/methodology/">Methodology</Link>
+            <Link href="/advertise/">Advertise &amp; Guest Posts</Link>
             <Link href="/contact/">Contact</Link>
           </div>
         </div>
@@ -301,3 +303,4 @@ export default async function Home() {
     </div>
   );
 }
+

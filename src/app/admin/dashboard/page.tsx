@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+﻿import { redirect } from "next/navigation";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getAdminFromRequest } from "@/lib/admin-auth";
@@ -36,7 +36,7 @@ export default async function Dashboard() {
     { number: "01", title: "Menu & Products", desc: "Products, categories, images, nutrition and price fields.", href: "/admin/products", icon: "◈", state: "Available", tone: "ember" },
     { number: "02", title: "Dynamic Pages", desc: "Create and organize custom dynamic pages and layouts.", href: "/admin/pages", icon: "▤", state: "Available", tone: "ember" },
     { number: "03", title: "Editorial Studio", desc: "Write, structure and publish search-focused articles.", href: "/admin/articles", icon: "✳", state: "Available", tone: "gold" },
-    { number: "04", title: "SEO & AI Command", desc: "Technical SEO, metadata, schema, Search Console and index controls.", href: "/admin/seo", icon: "⌁", state: "Available", tone: "violet" },
+    { number: "04", title: "Growth & AI Suite", desc: "Live D1 audits for SEO, AEO, GEO, AIO, SXO, Digital Ads & IndexNow.", href: "/admin/growth", icon: "⚡", state: "Available", tone: "violet" },
     { number: "05", title: "Monetization & Ads", desc: "AdSense publisher settings, ad placements and affiliate links.", href: "/admin/monetization", icon: "✦", state: "Available", tone: "blue" },
     { number: "06", title: "Design & Theme", desc: "Site identity, hero video, logo, layout presets and motion.", href: "/admin/theme", icon: "◌", state: "Available", tone: "pink" },
     { number: "07", title: "Prices & Sources", desc: "Record verified prices per location and manage price sources.", href: "/admin/prices", icon: "$", state: "Available", tone: "gold" },
@@ -57,7 +57,8 @@ export default async function Dashboard() {
         <Link className="studio-side-link" href="/admin/prices"><span>$</span> Prices</Link>
         <Link className="studio-side-link" href="/admin/reviews"><span>✓</span> Review Queue</Link>
         <div className="studio-side-label">GROWTH SYSTEMS</div>
-        <Link className="studio-side-link" href="/admin/seo"><span>⌁</span> SEO / AEO / GEO</Link>
+        <Link className="studio-side-link" href="/admin/growth"><span>⚡</span> Growth &amp; AI Suite</Link>
+        <Link className="studio-side-link" href="/admin/seo"><span>⌁</span> SEO &amp; Verification</Link>
         <Link className="studio-side-link" href="/admin/monetization"><span>✦</span> Monetization</Link>
         <Link className="studio-side-link" href="/admin/theme"><span>◌</span> Design &amp; Theme</Link>
         <div className="studio-sidebar-bottom">

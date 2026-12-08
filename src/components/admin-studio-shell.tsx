@@ -14,7 +14,8 @@ const workspaceLinks = [
 ];
 
 const growthLinks = [
-  { href: "/admin/seo", label: "SEO / AEO / GEO", icon: "⌁" },
+  { href: "/admin/growth", label: "Growth & AI Suite", icon: "⚡" },
+  { href: "/admin/seo", label: "SEO & Verification", icon: "⌁" },
   { href: "/admin/monetization", label: "Monetization", icon: "✦" },
   { href: "/admin/theme", label: "Design & Theme", icon: "◌" },
 ];
@@ -26,7 +27,8 @@ const titles: Record<string, string> = {
   "/admin/locations": "Locations & Hours",
   "/admin/prices": "Prices & Sources",
   "/admin/reviews": "Review Queue",
-  "/admin/seo": "SEO / AEO / GEO Command",
+  "/admin/growth": "Growth & Marketing Suite",
+  "/admin/seo": "SEO & Verification",
   "/admin/monetization": "Monetization & Ads",
   "/admin/theme": "Theme & Hero Studio",
 };
@@ -106,3 +108,4 @@ export default function AdminStudioShell({ children }: { children: React.ReactNo
     </div>
   );
 }
+
