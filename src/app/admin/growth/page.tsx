@@ -132,7 +132,8 @@ export default function GrowthCommandCenter() {
   if (loading || !snapshot) {
     return (
       <div className="admin-editor">
-        <h1>Growth &amp; Marketing Intelligence</h1>
+        <div className="eyebrow">Growth &amp; Marketing Intelligence</div>
+        <h1>SEO · AEO · GEO · AIO · SXO &amp; Ads</h1>
         <p className="muted">Scanning real D1 database &amp; search readiness…</p>
       </div>
     );
@@ -144,19 +145,19 @@ export default function GrowthCommandCenter() {
   const seoSections = [
     {
       name: "Technical SEO",
-      status: `${isWorkersDev ? "⚠️ Subdomain: workers.dev" : "✓ Custom Domain"} · ${snapshot.redirectsActive} Redirects · ${snapshot.menuActive} Sitemap Items`,
+      status: `${isWorkersDev ? "Subdomain: workers.dev" : "Custom Domain"} · ${snapshot.redirectsActive} Redirects · ${snapshot.menuActive} Sitemap Items`,
       advantage: "Clean App Router SSR, dynamic XML sitemap, per-route canonicals, and Cloudflare Edge speed.",
       disadvantage: isWorkersDev ? "Free workers.dev host gets minimal Google crawl priority until .com domain is attached." : "Monitor Core Web Vitals after video/script additions.",
       actionHref: "/admin/seo",
-      actionLabel: "Configure Verification & Robots →",
+      actionLabel: "Configure Verification & Robots",
     },
     {
       name: "On-Page SEO",
-      status: `${snapshot.seoConfiguredCount} Custom Page SEO Rules · ${snapshot.menuWithCustomImage}/${snapshot.menuActive} Custom Product Photos`,
+      status: `${snapshot.seoConfiguredCount} Custom Page SEO Rules · ${snapshot.menuWithCustomImage}/${snapshot.menuActive} Custom Photos`,
       advantage: "Dynamic metadata titles, breadcrumbs, and structured nutrition tables per menu item.",
       disadvantage: snapshot.menuWithCustomImage < snapshot.menuActive ? `${snapshot.menuActive - snapshot.menuWithCustomImage} items still lack custom saved images in D1.` : "All active items have custom images.",
       actionHref: "/admin/products",
-      actionLabel: "Update Product Alt & Photos →",
+      actionLabel: "Update Product Alt & Photos",
     },
     {
       name: "Semantic SEO",
@@ -164,23 +165,23 @@ export default function GrowthCommandCenter() {
       advantage: "Dedicated /blog/ engine with Article JSON-LD Schema and internal links to tools.",
       disadvantage: snapshot.articlesPublished < 5 ? "Need 10+ in-depth Cook Out topic cluster guides (trays, styles, shakes) to build topical authority." : "Keep expanding cluster articles.",
       actionHref: "/admin/articles",
-      actionLabel: "Write in Content Studio →",
+      actionLabel: "Write in Content Studio",
     },
     {
       name: "Local SEO",
-      status: `${snapshot.locationsActive} Verified Locations · ${snapshot.hoursRows} Hours Rows · ${snapshot.pricesVerified} Verified Store Prices`,
+      status: `${snapshot.locationsActive} Verified Locations · ${snapshot.hoursRows} Hours Rows · ${snapshot.pricesVerified} Verified Prices`,
       advantage: "Real source-backed location, hours, and per-store pricing architecture prevents thin city-page penalties.",
       disadvantage: snapshot.locationsActive === 0 ? "0 active locations & prices in D1 right now — public /locations/, /hours/ & /menu/prices/ show empty states." : "Expand store observations by state.",
       actionHref: "/admin/locations",
-      actionLabel: "Add Verified Locations & Hours →",
+      actionLabel: "Add Verified Locations & Hours",
     },
     {
       name: "Off-Page SEO & Guest Posts",
-      status: `${snapshot.submissionsPending} Pending Public/Partner Inquiries · /advertise/ Live`,
+      status: `${snapshot.submissionsPending} Pending Inquiries · /advertise/ Live`,
       advantage: "Dedicated /advertise/ media kit and /blog/ ready for relevant food/BBQ sponsored collaborations.",
       disadvantage: "Guest post buyers and natural backlinks require a real .com domain and indexed traffic first.",
       actionHref: "/admin/reviews",
-      actionLabel: "Open Review & Inquiry Queue →",
+      actionLabel: "Open Review & Inquiry Queue",
     },
     {
       name: "Parasite SEO (White-Hat Distribution)",
@@ -188,7 +189,7 @@ export default function GrowthCommandCenter() {
       advantage: "Publishing guides on Medium, LinkedIn, Reddit (r/cookout), Quora, and Pinterest drives fast initial traffic & brand citations without spam risk.",
       disadvantage: "Spamming third-party sites violates Google Site Reputation Abuse policy — keep external posts helpful and natural.",
       actionHref: "/blog/",
-      actionLabel: "View Live Blog Links →",
+      actionLabel: "View Live Blog Links",
     },
   ];
 
@@ -199,7 +200,7 @@ export default function GrowthCommandCenter() {
       advantage: "Concise Q&A blocks and JSON-LD FAQPage markup enable instant extraction by Google & Bing answer boxes.",
       disadvantage: `${snapshot.nutritionQuarantined} unsourced nutrition rows are quarantined until linked to an official PDF source.`,
       actionHref: "/admin/pages",
-      actionLabel: "Build FAQ Sections in Pages →",
+      actionLabel: "Build FAQ Sections in Pages",
     },
     {
       name: "GEO (Generative Engine Optimization)",
@@ -207,7 +208,7 @@ export default function GrowthCommandCenter() {
       advantage: "ChatGPT, Perplexity, Gemini, and Brave AI prefer citing transparent, source-backed resources over contradictory scraper sites.",
       disadvantage: "Needs real off-site brand mentions (Reddit/Quora/food forums) on your .com domain to become the top LLM citation.",
       actionHref: "/sources/",
-      actionLabel: "Inspect Source Policy →",
+      actionLabel: "Inspect Source Policy",
     },
     {
       name: "AIO (AI Overview & Bot Crawlers)",
@@ -215,7 +216,7 @@ export default function GrowthCommandCenter() {
       advantage: "Dynamic robots.txt grants clean access to AI search bots while blocking private /admin/ and /api/ endpoints.",
       disadvantage: "Ensure every newly published blog guide includes clear summary tables near the top.",
       actionHref: "/admin/seo",
-      actionLabel: "Manage AI Crawler Rules →",
+      actionLabel: "Manage AI Crawler Rules",
     },
     {
       name: "SXO (Search Experience Optimization)",
@@ -223,7 +224,7 @@ export default function GrowthCommandCenter() {
       advantage: "High engagement tools + fast Cloudflare Edge TTFB increase dwell time and Google Navboost user satisfaction signals.",
       disadvantage: "Large unoptimized hero video files can hurt mobile LCP if not compressed under 4MB.",
       actionHref: "/tools/tray-builder/",
-      actionLabel: "Test Tray Calculator UX →",
+      actionLabel: "Test Tray Calculator UX",
     },
   ];
 
@@ -231,102 +232,83 @@ export default function GrowthCommandCenter() {
 
   return (
     <div className="admin-editor" style={{ display: "grid", gap: 22 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
+      <div className="adm-page-header">
         <div>
-          <div className="eyebrow">GROWTH &amp; MARKETING INTELLIGENCE</div>
+          <span className="adm-kicker">Growth &amp; Marketing Intelligence</span>
           <h1>SEO · AEO · GEO · AIO · SXO &amp; Ads</h1>
-          <p className="muted">
+          <p className="adm-subtitle">
             Live D1 site diagnostics, search engine impact analysis, and Workers AI recommendations per discipline.
           </p>
         </div>
-        <button type="button" className="btn btn-dark" onClick={pingIndexNow}>
-          ⚡ Ping Bing IndexNow
-        </button>
+        <div className="adm-header-actions">
+          <button type="button" className="adm-btn adm-btn-primary" onClick={pingIndexNow}>
+            Ping Bing IndexNow
+          </button>
+        </div>
       </div>
 
       {notice && <div className="admin-notice">{notice}</div>}
       {error && <div className="admin-error">{error}</div>}
 
-      {/* UMBRELLA TABS */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <button
-          type="button"
-          onClick={() => setTab("SEO")}
-          style={{ padding: "11px 18px", background: tab === "SEO" ? "#ff7946" : "#1c1917", color: "#fff", border: "1px solid rgba(255,255,255,.15)", cursor: "pointer" }}
-        >
-          1. SEO Suite (6 Sections)
+      <div className="adm-tabs" role="tablist" aria-label="Growth categories">
+        <button type="button" onClick={() => setTab("SEO")} className={`adm-tab ${tab === "SEO" ? "is-active" : ""}`}>
+          SEO Suite (6)
         </button>
-        <button
-          type="button"
-          onClick={() => setTab("AI_UX")}
-          style={{ padding: "11px 18px", background: tab === "AI_UX" ? "#ff7946" : "#1c1917", color: "#fff", border: "1px solid rgba(255,255,255,.15)", cursor: "pointer" }}
-        >
-          2. AEO · GEO · AIO · SXO (4 Sections)
+        <button type="button" onClick={() => setTab("AI_UX")} className={`adm-tab ${tab === "AI_UX" ? "is-active" : ""}`}>
+          AEO · GEO · AIO · SXO (4)
         </button>
-        <button
-          type="button"
-          onClick={() => setTab("MARKETING")}
-          style={{ padding: "11px 18px", background: tab === "MARKETING" ? "#ff7946" : "#1c1917", color: "#fff", border: "1px solid rgba(255,255,255,.15)", cursor: "pointer" }}
-        >
-          3. Digital Marketing &amp; Ads
+        <button type="button" onClick={() => setTab("MARKETING")} className={`adm-tab ${tab === "MARKETING" ? "is-active" : ""}`}>
+          Digital Marketing &amp; Ads
         </button>
       </div>
 
-      {/* TAB 1 & TAB 2 RENDERING */}
       {(tab === "SEO" || tab === "AI_UX") && (
-        <div style={{ display: "grid", gap: 18 }}>
+        <div style={{ display: "grid", gap: 14 }}>
           {(tab === "SEO" ? seoSections : aiUxSections).map((sec) => (
-            <article key={sec.name} className="card" style={{ padding: 22, display: "grid", gap: 12 }}>
+            <article key={sec.name} className="card" style={{ padding: 20, display: "grid", gap: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                 <h2 style={{ margin: 0 }}>{sec.name}</h2>
-                <span style={{ fontSize: 12, padding: "5px 10px", borderRadius: 8, background: "#121110", border: "1px solid rgba(255,255,255,.12)", color: "#ff9b75" }}>
-                  {sec.status}
-                </span>
+                <span className="adm-status-pill">{sec.status}</span>
               </div>
 
-              <div className="admin-field-grid" style={{ marginTop: 4 }}>
-                <div style={{ padding: 12, borderRadius: 10, background: "rgba(108,206,134,.08)", border: "1px solid rgba(108,206,134,.22)" }}>
-                  <strong style={{ fontSize: 11, color: "#8ce0a3", letterSpacing: ".08em" }}>ADVANTAGE / WORKING WELL</strong>
-                  <p className="muted" style={{ marginTop: 6 }}>{sec.advantage}</p>
+              <div className="admin-field-grid">
+                <div className="adm-callout-good">
+                  <strong>ADVANTAGE / WORKING WELL</strong>
+                  <p className="muted" style={{ margin: 0 }}>{sec.advantage}</p>
                 </div>
-                <div style={{ padding: 12, borderRadius: 10, background: "rgba(240,90,40,.08)", border: "1px solid rgba(240,90,40,.25)" }}>
-                  <strong style={{ fontSize: 11, color: "#ff9b75", letterSpacing: ".08em" }}>DISADVANTAGE / NEXT GAP</strong>
-                  <p className="muted" style={{ marginTop: 6 }}>{sec.disadvantage}</p>
+                <div className="adm-callout-warn">
+                  <strong>DISADVANTAGE / NEXT GAP</strong>
+                  <p className="muted" style={{ margin: 0 }}>{sec.disadvantage}</p>
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 4 }}>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                 <button
                   type="button"
-                  className="btn btn-dark"
+                  className="adm-btn adm-btn-primary"
                   disabled={aiBusy === sec.name}
                   onClick={() => askAi(sec.name)}
                 >
-                  {aiBusy === sec.name ? "Analyzing D1 & Strategy…" : `✦ AI Audit & Suggest Next Actions`}
+                  {aiBusy === sec.name ? "Analyzing D1 & Strategy…" : "AI Audit & Next Actions"}
                 </button>
-                <Link href={sec.actionHref} className="btn" style={{ background: "#24211e", color: "#fff", border: "1px solid #444", padding: "10px 14px" }}>
-                  {sec.actionLabel}
+                <Link href={sec.actionHref} className="adm-btn adm-btn-secondary">
+                  {sec.actionLabel} →
                 </Link>
               </div>
 
-              {aiAdvice[sec.name] && (
-                <div style={{ marginTop: 10, padding: 16, borderRadius: 12, background: "#121110", border: "1px solid rgba(255,121,70,.35)", whiteSpace: "pre-wrap", fontSize: 13, lineHeight: 1.7, color: "#ece6de" }}>
-                  {aiAdvice[sec.name]}
-                </div>
-              )}
+              {aiAdvice[sec.name] && <div className="adm-ai-output">{aiAdvice[sec.name]}</div>}
             </article>
           ))}
         </div>
       )}
 
-      {/* TAB 3: DIGITAL MARKETING & ADS */}
       {tab === "MARKETING" && (
-        <div style={{ display: "grid", gap: 20 }}>
-          <form onSubmit={saveMarketing} style={{ display: "grid", gap: 18 }}>
+        <div style={{ display: "grid", gap: 18 }}>
+          <form onSubmit={saveMarketing} style={{ display: "grid", gap: 16 }}>
             <section className="card" style={{ padding: 22 }}>
               <h2>1. Meta &amp; Instagram Ads</h2>
               <p className="muted">Configure Meta Pixel for Facebook &amp; Instagram retargeting campaigns.</p>
-              <div className="admin-field-grid" style={{ marginTop: 12 }}>
+              <div className="admin-field-grid" style={{ marginTop: 14 }}>
                 <label>
                   Meta / Instagram Pixel ID
                   <input value={pixels.meta_pixel_id} onChange={(e) => setPixels({ ...pixels, meta_pixel_id: e.target.value })} placeholder="e.g. 123456789012345" />
@@ -341,7 +323,7 @@ export default function GrowthCommandCenter() {
             <section className="card" style={{ padding: 22 }}>
               <h2>2. Google Ads &amp; YouTube Ads</h2>
               <p className="muted">Track Google Search Ads &amp; YouTube Video Discovery conversions.</p>
-              <div className="admin-field-grid" style={{ marginTop: 12 }}>
+              <div className="admin-field-grid" style={{ marginTop: 14 }}>
                 <label>
                   Google Ads Conversion ID (AW-...)
                   <input value={pixels.google_ads_id} onChange={(e) => setPixels({ ...pixels, google_ads_id: e.target.value })} placeholder="AW-XXXXXXXXXX" />
@@ -355,7 +337,7 @@ export default function GrowthCommandCenter() {
 
             <section className="card" style={{ padding: 22 }}>
               <h2>3. X (Twitter) Ads &amp; Off-Site Distribution Tracker</h2>
-              <div className="admin-field-grid" style={{ marginTop: 12 }}>
+              <div className="admin-field-grid" style={{ marginTop: 14 }}>
                 <label>
                   X (Twitter) Pixel ID
                   <input value={pixels.x_pixel_id} onChange={(e) => setPixels({ ...pixels, x_pixel_id: e.target.value })} placeholder="tw-xxxxx-xxxxx" />
@@ -367,15 +349,16 @@ export default function GrowthCommandCenter() {
               </div>
             </section>
 
-            <button type="submit" className="btn btn-dark" style={{ justifySelf: "start" }}>
-              Save Digital Marketing Settings
-            </button>
+            <div>
+              <button type="submit" className="adm-btn adm-btn-primary">
+                Save Digital Marketing Settings
+              </button>
+            </div>
           </form>
 
-          {/* UTM CAMPAIGN LINK BUILDER */}
           <section className="card" style={{ padding: 22 }}>
-            <h2>4. Campaign UTM Link Builder (Track Every Ad Click)</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 12 }}>
+            <h2>4. Campaign UTM Link Builder</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 14 }}>
               <label>
                 Landing Path
                 <select value={utmBase} onChange={(e) => setUtmBase(e.target.value)}>
@@ -406,7 +389,7 @@ export default function GrowthCommandCenter() {
                 <input value={utmCampaign} onChange={(e) => setUtmCampaign(e.target.value)} />
               </label>
             </div>
-            <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: "#121110", border: "1px solid rgba(255,255,255,.12)", wordBreak: "break-all", fontSize: 13, color: "#8ce0a3" }}>
+            <div className="adm-ai-output" style={{ marginTop: 14, wordBreak: "break-all", color: "#6ee7b7" }}>
               {generatedUtm}
             </div>
           </section>

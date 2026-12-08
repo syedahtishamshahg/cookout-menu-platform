@@ -87,47 +87,52 @@ export default function AdminProducts() {
     }
   }
 
-  if (busy) return <div className="admin-editor"><h1>Products</h1><p className="muted">Loading catalog…</p></div>;
+  if (busy) {
+    return (
+      <div className="admin-editor">
+        <div className="eyebrow">Product &amp; Media Engine</div>
+        <h1>Product &amp; Image Manager</h1>
+        <p className="muted">Loading catalog…</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="admin-editor">
-      <div className="eyebrow">CONTROL CENTER · PRODUCT &amp; MEDIA ENGINE</div>
-      <h1>Product &amp; Image Manager</h1>
-      <p className="muted">
-        Search items, filter by category, paste verified image URLs, and verify live image health before saving.
-      </p>
+    <div className="admin-editor" style={{ display: "grid", gap: 20 }}>
+      <div className="adm-page-header">
+        <div>
+          <span className="adm-kicker">Product &amp; Media Engine</span>
+          <h1>Product &amp; Image Manager</h1>
+          <p className="adm-subtitle">
+            Search items, filter by category, paste verified image URLs, and check live image load status before saving.
+          </p>
+        </div>
+        <span className="adm-count-pill">Showing {filtered.length} / {items.length}</span>
+      </div>
 
-      <div className="card" style={{ marginTop: 18, padding: 16, display: "grid", gap: 12 }}>
+      <div className="card" style={{ padding: 16, display: "grid", gap: 12 }}>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search products by name or slug..."
         />
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div className="adm-pill-wrap">
           {categories.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setCategory(c)}
-              style={{
-                padding: "7px 12px",
-                fontSize: 12,
-                background: category === c ? "#ff7946" : "#121110",
-                color: "#fff",
-                border: "1px solid rgba(255,255,255,.15)",
-                cursor: "pointer",
-              }}
+              className={`adm-pill-btn ${category === c ? "is-active" : ""}`}
             >
               {c}
             </button>
           ))}
         </div>
-        <small className="muted">Showing {filtered.length} of {items.length} products</small>
       </div>
 
-      {error && <div className="admin-error" style={{ marginTop: 14 }}>{error}</div>}
+      {error && <div className="admin-error">{error}</div>}
 
-      <div className="admin-product-list">
+      <div className="admin-product-list" style={{ marginTop: 0 }}>
         {filtered.map((p) => {
           const status = p.image_url ? imgStatus[p.id] : undefined;
           return (
@@ -146,7 +151,7 @@ export default function AdminProducts() {
                   )}
                 </div>
                 {p.image_url && (
-                  <div style={{ marginTop: 8, fontSize: 11, fontWeight: 700, textAlign: "center", color: status === "broken" ? "#ff8a78" : status === "ok" ? "#8ce0a3" : "#a5a099" }}>
+                  <div style={{ marginTop: 8, fontSize: 11, fontWeight: 600, textAlign: "center", color: status === "broken" ? "#fca5a5" : status === "ok" ? "#6ee7b7" : "#a1a1aa" }}>
                     {status === "ok" ? "✓ Image Loaded" : status === "broken" ? "✕ Broken / Blocked URL" : "Checking image…"}
                   </div>
                 )}
@@ -190,10 +195,10 @@ export default function AdminProducts() {
                   <input type="checkbox" checked={!!p.featured} onChange={(e) => change(p.id, "featured", e.target.checked)} /> Featured product
                 </label>
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                  <button type="button" onClick={() => save(p)} disabled={saving === p.id} className="btn btn-dark">
+                  <button type="button" onClick={() => save(p)} disabled={saving === p.id} className="adm-btn adm-btn-primary">
                     {saving === p.id ? "Saving…" : "Save product"}
                   </button>
-                  {savedId === p.id && <span style={{ color: "#8ce0a3", fontSize: 12, fontWeight: 700 }}>✓ Saved to D1</span>}
+                  {savedId === p.id && <span style={{ color: "#6ee7b7", fontSize: 12, fontWeight: 600 }}>✓ Saved to D1</span>}
                 </div>
               </div>
             </article>

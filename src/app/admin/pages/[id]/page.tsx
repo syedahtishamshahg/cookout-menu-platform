@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
@@ -43,35 +43,19 @@ export default function PageBuilderEditor() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const loadData = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/admin/cms/sections?pageId=${encodeURIComponent(pageId)}`);
-      const d = (await res.json()) as {
-        ok?: boolean;
-        page?: PageInfo;
-        sections?: SectionItem[];
-        seo?: Record<string, string | null>;
-        error?: string;
-      };
-      if (!res.ok || !d.ok) throw new Error(d.error || "Unable to load page");
+  async function reloadSections() {
+    const res = await fetch(`/api/admin/cms/sections?pageId=${encodeURIComponent(pageId)}`);
+    const d = (await res.json()) as {
+      ok?: boolean;
+      page?: PageInfo;
+      sections?: SectionItem[];
+      seo?: Record<string, string | null>;
+    };
+    if (d.ok) {
       setPage(d.page || null);
       setSections(d.sections || []);
-      if (d.seo) {
-        setSeo({
-          meta_title: d.seo.meta_title || "",
-          meta_description: d.seo.meta_description || "",
-          canonical_url: d.seo.canonical_url || "",
-          focus_keywords: d.seo.focus_keywords || "",
-          robots_directives: d.seo.robots_directives || "index,follow",
-          schema_type: d.seo.schema_type || "WebPage",
-        });
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load");
-    } finally {
-      setLoading(false);
     }
-  }, [pageId]);
+  }
 
   useEffect(() => {
     if (!pageId) return;
@@ -100,7 +84,9 @@ export default function PageBuilderEditor() {
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [pageId]);
 
   async function addSection(componentType: string) {
@@ -112,7 +98,7 @@ export default function PageBuilderEditor() {
     });
     if (res.ok) {
       setNotice(`Added ${componentType} section!`);
-      void loadData();
+      void reloadSections();
     }
   }
 
@@ -187,14 +173,14 @@ export default function PageBuilderEditor() {
 
   return (
     <div className="admin-editor" style={{ display: "grid", gap: 22 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
+      <div className="adm-page-header">
         <div>
-          <div className="eyebrow">ELEMENTOR BUILDER · /{page.slug}/</div>
+          <span className="adm-kicker">Section Builder · /{page.slug}/</span>
           <h1>{page.title}</h1>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <Link href={`/${page.slug}/`} target="_blank" className="btn btn-dark">View Live Page ↗</Link>
-          <Link href="/admin/pages" className="btn" style={{ background: "#24211e", color: "#fff", border: "1px solid #444" }}>← All Pages</Link>
+        <div className="adm-header-actions">
+          <Link href={`/${page.slug}/`} target="_blank" className="adm-btn adm-btn-primary">View Live Page ↗</Link>
+          <Link href="/admin/pages" className="adm-btn adm-btn-secondary">← All Pages</Link>
         </div>
       </div>
 
@@ -202,40 +188,35 @@ export default function PageBuilderEditor() {
       {error && <div className="admin-error">{error}</div>}
 
       <section className="card" style={{ padding: 18 }}>
-        <strong style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", color: "#ff9b75" }}>+ Add Modular Section</strong>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+        <span className="adm-kicker" style={{ marginBottom: 10 }}>+ Add Modular Section</span>
+        <div className="adm-pill-wrap">
           {SECTION_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => addSection(type)}
-              style={{ padding: "8px 14px", background: "#24211e", color: "#fff", border: "1px solid rgba(255,255,255,.15)", cursor: "pointer" }}
-            >
+            <button key={type} type="button" onClick={() => addSection(type)} className="adm-pill-btn">
               + {type}
             </button>
           ))}
         </div>
       </section>
 
-      <div style={{ display: "grid", gap: 16 }}>
+      <div style={{ display: "grid", gap: 14 }}>
         {sections.map((section, idx) => {
           const d = section.data;
           const faqItems = Array.isArray(d.items) ? (d.items as FaqItem[]) : [];
 
           return (
-            <article key={section.id} className="card" style={{ padding: 22, opacity: section.is_visible ? 1 : 0.55 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14, borderBottom: "1px solid rgba(255,255,255,.08)", paddingBottom: 12 }}>
+            <article key={section.id} className="card" style={{ padding: 20, opacity: section.is_visible ? 1 : 0.55 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14, borderBottom: "1px solid var(--adm-border)", paddingBottom: 12 }}>
                 <div>
-                  <span style={{ fontSize: 11, color: "#ff9b75", fontWeight: 800 }}>0{idx + 1} · COMPONENT</span>
-                  <h2 style={{ margin: "2px 0 0" }}>{section.component_type}</h2>
+                  <span className="adm-kicker" style={{ marginBottom: 2 }}>0{idx + 1} · Component</span>
+                  <h2 style={{ margin: 0 }}>{section.component_type}</h2>
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
-                  <button type="button" onClick={() => moveSection(idx, -1)} style={{ padding: "6px 10px", background: "#24211e", color: "#fff", border: "1px solid #3c3732" }} title="Move Up">↑</button>
-                  <button type="button" onClick={() => moveSection(idx, 1)} style={{ padding: "6px 10px", background: "#24211e", color: "#fff", border: "1px solid #3c3732" }} title="Move Down">↓</button>
-                  <button type="button" onClick={() => toggleVisibility(section)} style={{ padding: "6px 10px", background: section.is_visible ? "rgba(108,206,134,.15)" : "#2a2724", color: section.is_visible ? "#8ce0a3" : "#aaa", border: "1px solid #3c3732" }}>
+                  <button type="button" onClick={() => moveSection(idx, -1)} className="adm-icon-btn" title="Move Up">↑</button>
+                  <button type="button" onClick={() => moveSection(idx, 1)} className="adm-icon-btn" title="Move Down">↓</button>
+                  <button type="button" onClick={() => toggleVisibility(section)} className="adm-icon-btn" style={{ color: section.is_visible ? "#6ee7b7" : undefined }}>
                     {section.is_visible ? "Visible" : "Hidden"}
                   </button>
-                  <button type="button" onClick={() => deleteSection(section.id)} style={{ padding: "6px 10px", background: "#431e19", color: "#ffb8aa", border: "1px solid #723026" }}>×</button>
+                  <button type="button" onClick={() => deleteSection(section.id)} className="adm-icon-btn is-danger" title="Delete Section">×</button>
                 </div>
               </div>
 
@@ -282,7 +263,7 @@ export default function PageBuilderEditor() {
                 <div style={{ display: "grid", gap: 12 }}>
                   <label>Heading<input value={String(d.heading ?? "")} onChange={(e) => updateField(section.id, "heading", e.target.value)} /></label>
                   {faqItems.map((faq, fIdx) => (
-                    <div key={faq.id || fIdx} style={{ padding: 12, border: "1px solid rgba(255,255,255,.1)", borderRadius: 10, display: "grid", gap: 8 }}>
+                    <div key={faq.id || fIdx} style={{ padding: 12, border: "1px solid var(--adm-border)", borderRadius: 8, display: "grid", gap: 8 }}>
                       <input
                         placeholder="Question"
                         value={faq.question}
@@ -305,7 +286,8 @@ export default function PageBuilderEditor() {
                   <button
                     type="button"
                     onClick={() => updateField(section.id, "items", [...faqItems, { id: String(Date.now()), question: "New Question?", answer: "Answer here." }])}
-                    style={{ justifySelf: "start", padding: "7px 12px", background: "#24211e", color: "#fff", border: "1px solid #444" }}
+                    className="adm-btn adm-btn-secondary"
+                    style={{ justifySelf: "start" }}
                   >
                     + Add FAQ Question
                   </button>
@@ -330,7 +312,7 @@ export default function PageBuilderEditor() {
                 </div>
               )}
 
-              <button type="button" onClick={() => saveSection(section)} className="btn btn-dark" style={{ marginTop: 14 }}>
+              <button type="button" onClick={() => saveSection(section)} className="adm-btn adm-btn-primary" style={{ marginTop: 14 }}>
                 Save {section.component_type} Section
               </button>
             </article>
@@ -338,8 +320,8 @@ export default function PageBuilderEditor() {
         })}
       </div>
 
-      <form className="card" style={{ padding: 24 }} onSubmit={saveSeo}>
-        <div className="eyebrow">ON-PAGE SEO &amp; SCHEMA</div>
+      <form className="card" style={{ padding: 22 }} onSubmit={saveSeo}>
+        <span className="adm-kicker">On-Page SEO &amp; Schema</span>
         <h2>Search &amp; AI Metadata for /{page.slug}/</h2>
         <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
           <div className="admin-field-grid">
@@ -367,7 +349,7 @@ export default function PageBuilderEditor() {
             </label>
           </div>
           <label>Canonical URL Override (Optional)<input value={seo.canonical_url} onChange={(e) => setSeo({ ...seo, canonical_url: e.target.value })} placeholder={`/${page.slug}/`} /></label>
-          <button type="submit" className="btn btn-dark" style={{ justifySelf: "start", marginTop: 8 }}>
+          <button type="submit" className="adm-btn adm-btn-primary" style={{ justifySelf: "start", marginTop: 6 }}>
             Save Page SEO &amp; Schema
           </button>
         </div>

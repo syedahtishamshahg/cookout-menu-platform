@@ -32,7 +32,7 @@ export default function ThemeStudio() {
     background_color: "#fffaf5",
     font_heading: "Georgia, serif",
     font_body: "Inter, sans-serif",
-    trust_bar_text: "INDEPENDENT · Not affiliated with Cook Out",
+    trust_bar_text: "Not affiliated with Cook Out",
   });
 
   useEffect(() => {
@@ -120,21 +120,27 @@ export default function ThemeStudio() {
   }
 
   return (
-    <div className="admin-editor">
-      <div className="eyebrow">VISUAL CUSTOMIZER · ELEMENTOR STUDIO</div>
-      <h1>Theme, Hero &amp; Navigation Builder</h1>
-      <p className="muted">
-        Real-time visual control over brand colors, typography, logo, hero video loop, and top menu links.
-      </p>
+    <div className="admin-editor" style={{ display: "grid", gap: 22 }}>
+      <div className="adm-page-header">
+        <div>
+          <span className="adm-kicker">Visual Customizer</span>
+          <h1>Theme, Hero &amp; Navigation</h1>
+          <p className="adm-subtitle">
+            Control brand colors, typography, logo, hero background video, and header navigation links.
+          </p>
+        </div>
+        <div className="adm-header-actions">
+          <Link href="/" target="_blank" className="adm-btn adm-btn-secondary">View Live Site ↗</Link>
+        </div>
+      </div>
 
-      {message && <div className="admin-notice" style={{ marginTop: 16 }}>{message}</div>}
-      {error && <div className="admin-error" style={{ marginTop: 16 }}>{error}</div>}
+      {message && <div className="admin-notice">{message}</div>}
+      {error && <div className="admin-error">{error}</div>}
 
-      <form onSubmit={saveSettings} style={{ display: "grid", gap: 22, marginTop: 24 }}>
-        {/* 1. BRANDING & LOGO PREVIEW */}
-        <section className="card" style={{ padding: 24 }}>
+      <form onSubmit={saveSettings} style={{ display: "grid", gap: 18 }}>
+        <section className="card" style={{ padding: 22 }}>
           <h2>1. Brand Identity &amp; Logo</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 20, alignItems: "center", marginTop: 14 }}>
+          <div className="adm-logo-row" style={{ marginTop: 14 }}>
             <div style={{ display: "grid", gap: 12 }}>
               <label>
                 Site Brand Name
@@ -149,48 +155,47 @@ export default function ThemeStudio() {
                 <input value={form.site_logo_alt} onChange={(e) => set("site_logo_alt", e.target.value)} />
               </label>
             </div>
-            <div style={{ width: 130, height: 130, borderRadius: 16, border: "1px solid rgba(255,255,255,.14)", background: "#121110", display: "grid", placeItems: "center", overflow: "hidden", padding: 10 }}>
+            <div className="adm-logo-box">
               {form.site_logo_url ? (
                 <img src={form.site_logo_url} alt={form.site_logo_alt} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
               ) : (
                 <div style={{ textAlign: "center" }}>
-                  <span className="new-brand-logo" style={{ margin: "0 auto" }}>CO</span>
-                  <small className="muted" style={{ display: "block", marginTop: 8, fontSize: 10 }}>Default Mark</small>
+                  <span className="adm-brand-mark" style={{ margin: "0 auto", width: 38, height: 38, fontSize: 13 }}>CO</span>
+                  <small className="muted" style={{ display: "block", marginTop: 8, fontSize: 11 }}>Default Mark</small>
                 </div>
               )}
             </div>
           </div>
         </section>
 
-        {/* 2. GLOBAL COLOR PALETTE & FONTS */}
-        <section className="card" style={{ padding: 24 }}>
+        <section className="card" style={{ padding: 22 }}>
           <h2>2. Global Color Palette &amp; Typography</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14, marginTop: 14 }}>
             <label>
               Primary Brand Color
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="color" value={form.primary_color} onChange={(e) => set("primary_color", e.target.value)} style={{ width: 46, height: 42, padding: 2 }} />
+                <input type="color" value={form.primary_color} onChange={(e) => set("primary_color", e.target.value)} style={{ width: 44, height: 40, padding: 2 }} />
                 <input value={form.primary_color} onChange={(e) => set("primary_color", e.target.value)} />
               </div>
             </label>
             <label>
               Dark Surface Color
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="color" value={form.secondary_color} onChange={(e) => set("secondary_color", e.target.value)} style={{ width: 46, height: 42, padding: 2 }} />
+                <input type="color" value={form.secondary_color} onChange={(e) => set("secondary_color", e.target.value)} style={{ width: 44, height: 40, padding: 2 }} />
                 <input value={form.secondary_color} onChange={(e) => set("secondary_color", e.target.value)} />
               </div>
             </label>
             <label>
               Highlight Accent
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="color" value={form.accent_color} onChange={(e) => set("accent_color", e.target.value)} style={{ width: 46, height: 42, padding: 2 }} />
+                <input type="color" value={form.accent_color} onChange={(e) => set("accent_color", e.target.value)} style={{ width: 44, height: 40, padding: 2 }} />
                 <input value={form.accent_color} onChange={(e) => set("accent_color", e.target.value)} />
               </div>
             </label>
             <label>
               Paper Background
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="color" value={form.background_color} onChange={(e) => set("background_color", e.target.value)} style={{ width: 46, height: 42, padding: 2 }} />
+                <input type="color" value={form.background_color} onChange={(e) => set("background_color", e.target.value)} style={{ width: 44, height: 40, padding: 2 }} />
                 <input value={form.background_color} onChange={(e) => set("background_color", e.target.value)} />
               </div>
             </label>
@@ -216,10 +221,9 @@ export default function ThemeStudio() {
           </div>
         </section>
 
-        {/* 3. HERO VIDEO LIVE PREVIEW & COPY */}
-        <section className="card" style={{ padding: 24 }}>
+        <section className="card" style={{ padding: 22 }}>
           <h2>3. Hero Section &amp; Live Video Preview</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "1.1fr .9fr", gap: 20, marginTop: 14 }}>
+          <div className="adm-split-2" style={{ marginTop: 14 }}>
             <div style={{ display: "grid", gap: 12 }}>
               <label>
                 Kicker Text
@@ -238,16 +242,15 @@ export default function ThemeStudio() {
                 <input value={form.hero_video_url} onChange={(e) => set("hero_video_url", e.target.value)} />
               </label>
               <label>
-                Video Poster / Hero Card Photo URL
+                Hero Card Feature Photo URL
                 <input value={form.hero_poster_url} onChange={(e) => set("hero_poster_url", e.target.value)} />
               </label>
             </div>
-            <div style={{ borderRadius: 14, overflow: "hidden", border: "1px solid rgba(255,255,255,.14)", background: "#0b0a09", minHeight: 230, display: "grid", placeItems: "center" }}>
+            <div className="adm-video-box">
               {form.hero_video_url ? (
                 <video
                   key={form.hero_video_url}
                   src={form.hero_video_url}
-                  poster={form.hero_poster_url || undefined}
                   autoPlay
                   muted
                   loop
@@ -262,23 +265,22 @@ export default function ThemeStudio() {
           </div>
         </section>
 
-        {/* 4. DYNAMIC HEADER NAVIGATION BUILDER */}
-        <section className="card" style={{ padding: 24 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <section className="card" style={{ padding: 22 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <h2>4. Header Navigation Links</h2>
-            <button type="button" className="btn" onClick={addNav} style={{ background: "#2a2724", color: "#fff", border: "1px solid rgba(255,255,255,.15)", padding: "8px 12px" }}>
+            <button type="button" className="adm-btn adm-btn-secondary" onClick={addNav}>
               + Add Menu Link
             </button>
           </div>
           <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
             {navLinks.map((item, idx) => (
-              <div key={item.id} style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr auto", gap: 10, alignItems: "center" }}>
+              <div key={item.id} className="adm-nav-edit-row">
                 <input value={item.label} onChange={(e) => updateNav(idx, "label", e.target.value)} placeholder="Label (e.g. Menu)" />
                 <input value={item.href} onChange={(e) => updateNav(idx, "href", e.target.value)} placeholder="/menu/" />
                 <div style={{ display: "flex", gap: 6 }}>
-                  <button type="button" onClick={() => moveNav(idx, -1)} style={{ padding: "9px 11px", background: "#24211e", color: "#fff", border: "1px solid #3c3732" }} title="Move Up">↑</button>
-                  <button type="button" onClick={() => moveNav(idx, 1)} style={{ padding: "9px 11px", background: "#24211e", color: "#fff", border: "1px solid #3c3732" }} title="Move Down">↓</button>
-                  <button type="button" onClick={() => removeNav(idx)} style={{ padding: "9px 11px", background: "#431e19", color: "#ffb8aa", border: "1px solid #723026" }} title="Remove">×</button>
+                  <button type="button" onClick={() => moveNav(idx, -1)} className="adm-icon-btn" title="Move Up">↑</button>
+                  <button type="button" onClick={() => moveNav(idx, 1)} className="adm-icon-btn" title="Move Down">↓</button>
+                  <button type="button" onClick={() => removeNav(idx)} className="adm-icon-btn is-danger" title="Remove">×</button>
                 </div>
               </div>
             ))}
@@ -289,11 +291,11 @@ export default function ThemeStudio() {
           </label>
         </section>
 
-        <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          <button type="submit" className="btn btn-dark" disabled={saving}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <button type="submit" className="adm-btn adm-btn-primary" disabled={saving}>
             {saving ? "Saving Settings…" : "Save All Theme & Layout Settings"}
           </button>
-          <Link href="/admin/dashboard" className="muted">← Back to Overview</Link>
+          <Link href="/admin/dashboard" className="adm-btn adm-btn-secondary">← Back to Overview</Link>
         </div>
       </form>
     </div>

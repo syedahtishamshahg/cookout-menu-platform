@@ -14,10 +14,6 @@ export default function PagesStudio() {
   const [form, setForm] = useState({ title: "", slug: "", layout_type: "default" });
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadPages();
-  }, []);
-
   function loadPages() {
     setLoading(true);
     fetch("/api/admin/cms/pages")
@@ -28,6 +24,22 @@ export default function PagesStudio() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/cms/pages")
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; pages?: PageWithCount[] }) => {
+        if (active && d.pages) setPages(d.pages);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function handleTitleChange(title: string) {
     const slug = title
@@ -83,66 +95,55 @@ export default function PagesStudio() {
   }
 
   return (
-    <div className="admin-editor">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
+    <div className="admin-editor" style={{ display: "grid", gap: 22 }}>
+      <div className="adm-page-header">
         <div>
-          <div className="eyebrow">CONTROL CENTER · PAGES ENGINE</div>
+          <span className="adm-kicker">Pages Engine</span>
           <h1>Dynamic Pages &amp; Layouts</h1>
-          <p className="muted">
-            Create, edit, publish, and organize custom pages with modular Elementor-style sections and per-page SEO.
+          <p className="adm-subtitle">
+            Create, edit, publish, and organize custom pages with modular sections and per-page SEO.
           </p>
         </div>
-        <button type="button" className="btn btn-dark" onClick={() => setModalOpen(true)}>
-          + Create New Page
-        </button>
+        <div className="adm-header-actions">
+          <button type="button" className="adm-btn adm-btn-primary" onClick={() => setModalOpen(true)}>
+            + Create New Page
+          </button>
+        </div>
       </div>
 
       {modalOpen && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 9999, display: "grid", placeItems: "center", padding: 20 }}>
-          <div className="card" style={{ width: "min(520px, 100%)", padding: 28, background: "#1c1917", color: "#fff", border: "1px solid #444" }}>
+        <div className="adm-modal-backdrop">
+          <div className="adm-modal">
             <h2>Create New Dynamic Page</h2>
-            <p className="muted" style={{ fontSize: 13 }}>Configure the title, slug URL, and base layout template for your new page.</p>
+            <p className="muted" style={{ marginTop: 4 }}>Configure the title, slug URL, and base layout template.</p>
 
-            {error && <div className="admin-error" style={{ marginTop: 10 }}>{error}</div>}
+            {error && <div className="admin-error" style={{ marginTop: 12 }}>{error}</div>}
 
             <form onSubmit={createPage} style={{ display: "grid", gap: 14, marginTop: 18 }}>
               <label>
                 Page Title
-                <input
-                  required
-                  placeholder="e.g. Cook Out Secret Menu"
-                  value={form.title}
-                  onChange={(e) => handleTitleChange(e.target.value)}
-                />
+                <input required placeholder="e.g. Cook Out Secret Menu" value={form.title} onChange={(e) => handleTitleChange(e.target.value)} />
               </label>
 
               <label>
                 Page URL Slug
-                <input
-                  required
-                  placeholder="e.g. cook-out-secret-menu"
-                  value={form.slug}
-                  onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                />
+                <input required placeholder="e.g. cook-out-secret-menu" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
               </label>
 
               <label>
                 Layout Template
-                <select
-                  value={form.layout_type}
-                  onChange={(e) => setForm({ ...form, layout_type: e.target.value })}
-                >
+                <select value={form.layout_type} onChange={(e) => setForm({ ...form, layout_type: e.target.value })}>
                   <option value="default">Standard Content Page</option>
                   <option value="landing">High-Impact Landing Page</option>
-                  <option value="fullwidth">Full-Width Canvas (Elementor Style)</option>
+                  <option value="fullwidth">Full-Width Canvas</option>
                 </select>
               </label>
 
-              <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-                <button type="submit" className="btn btn-dark" disabled={submitting}>
+              <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+                <button type="submit" className="adm-btn adm-btn-primary" disabled={submitting}>
                   {submitting ? "Creating…" : "Create & Launch Page"}
                 </button>
-                <button type="button" className="btn" onClick={() => setModalOpen(false)} style={{ background: "#2a2724", color: "#fff", border: "1px solid #444" }}>
+                <button type="button" className="adm-btn adm-btn-secondary" onClick={() => setModalOpen(false)}>
                   Cancel
                 </button>
               </div>
@@ -151,45 +152,38 @@ export default function PagesStudio() {
         </div>
       )}
 
-      <div className="admin-product-list" style={{ marginTop: 28 }}>
+      <div className="admin-product-list" style={{ marginTop: 0 }}>
         {loading ? (
           <p className="muted">Loading dynamic pages…</p>
         ) : pages.length > 0 ? (
           pages.map((p) => (
-            <article key={p.id} className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", padding: 20 }}>
+            <article key={p.id} className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", padding: 18 }}>
               <div>
-                <strong style={{ fontSize: 19 }}>{p.title}</strong>
-                <p className="muted" style={{ fontSize: 12, marginTop: 5 }}>
-                  Slug: <code style={{ color: "#ff8b61" }}>/{p.slug}/</code> · Layout: {p.layout_type} · Sections: <strong>{p.sections_count}</strong>
+                <strong style={{ fontSize: 16 }}>{p.title}</strong>
+                <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                  Slug: <code>/{p.slug}/</code> · Layout: {p.layout_type} · Sections: <strong>{p.sections_count}</strong>
                 </p>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <button
                   type="button"
                   onClick={() => toggleStatus(p)}
+                  className="adm-status-pill"
                   style={{
-                    fontSize: 11,
-                    padding: "6px 10px",
-                    background: p.status === "published" ? "rgba(108,206,134,.15)" : "rgba(255,255,255,.06)",
-                    color: p.status === "published" ? "#8ce0a3" : "#bbb",
-                    border: "1px solid rgba(255,255,255,.15)",
                     cursor: "pointer",
+                    color: p.status === "published" ? "#6ee7b7" : undefined,
+                    borderColor: p.status === "published" ? "rgba(16,185,129,.3)" : undefined,
                   }}
                 >
-                  {p.status === "published" ? "● PUBLISHED" : "○ DRAFT"}
+                  {p.status === "published" ? "● Published" : "○ Draft"}
                 </button>
-                <Link href={`/admin/pages/${p.id}`} className="btn btn-dark" style={{ fontSize: 12, padding: "8px 13px" }}>
-                  Edit Layout &amp; SEO ↗
+                <Link href={`/admin/pages/${p.id}`} className="adm-btn adm-btn-primary" style={{ padding: "7px 12px", fontSize: 12 }}>
+                  Edit Layout &amp; SEO
                 </Link>
-                <Link href={`/${p.slug}/`} target="_blank" className="btn" style={{ fontSize: 12, padding: "8px 12px", background: "#24211e", color: "#fff", border: "1px solid #444" }}>
+                <Link href={`/${p.slug}/`} target="_blank" className="adm-btn adm-btn-secondary" style={{ padding: "7px 12px", fontSize: 12 }}>
                   Preview ↗
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => deletePage(p.id)}
-                  style={{ fontSize: 12, padding: "8px 11px", background: "#431e19", color: "#ffb8aa", border: "1px solid #723026", cursor: "pointer" }}
-                  title="Delete Page"
-                >
+                <button type="button" onClick={() => deletePage(p.id)} className="adm-icon-btn is-danger" title="Delete Page">
                   ×
                 </button>
               </div>
@@ -202,10 +196,6 @@ export default function PagesStudio() {
           </div>
         )}
       </div>
-
-      <p style={{ marginTop: 28 }}>
-        <Link href="/admin/dashboard" className="muted">← Back to Enterprise Dashboard</Link>
-      </p>
     </div>
   );
 }

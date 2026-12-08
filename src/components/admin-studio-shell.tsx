@@ -1,111 +1,186 @@
 ﻿"use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  IconArticles,
+  IconClose,
+  IconExternal,
+  IconGrowth,
+  IconLocations,
+  IconLogout,
+  IconMenu,
+  IconMonetization,
+  IconOverview,
+  IconPages,
+  IconPrices,
+  IconProducts,
+  IconReviews,
+  IconSeo,
+  IconTheme,
+} from "@/components/admin-icons";
 
-const workspaceLinks = [
-  { href: "/admin/dashboard", label: "Overview", icon: "⌂", exact: true },
-  { href: "/admin/products", label: "Menu & Products", icon: "◈" },
-  { href: "/admin/pages", label: "Dynamic Pages", icon: "▤" },
-  { href: "/admin/articles", label: "Content Studio", icon: "✳" },
-  { href: "/admin/locations", label: "Locations", icon: "⌖" },
-  { href: "/admin/prices", label: "Prices", icon: "$" },
-  { href: "/admin/reviews", label: "Review Queue", icon: "✓" },
+const navGroups = [
+  {
+    group: "Overview",
+    items: [
+      { href: "/admin/dashboard", label: "Dashboard", icon: IconOverview, exact: true },
+      { href: "/admin/growth", label: "Growth & AI Suite", icon: IconGrowth },
+    ],
+  },
+  {
+    group: "Catalog & Content",
+    items: [
+      { href: "/admin/products", label: "Menu & Products", icon: IconProducts },
+      { href: "/admin/pages", label: "Page Builder", icon: IconPages },
+      { href: "/admin/articles", label: "Editorial Articles", icon: IconArticles },
+      { href: "/admin/locations", label: "Locations & Hours", icon: IconLocations },
+      { href: "/admin/prices", label: "Prices & Sources", icon: IconPrices },
+      { href: "/admin/reviews", label: "Review Queue", icon: IconReviews },
+    ],
+  },
+  {
+    group: "System & Revenue",
+    items: [
+      { href: "/admin/seo", label: "SEO & Verification", icon: IconSeo },
+      { href: "/admin/monetization", label: "Monetization & Ads", icon: IconMonetization },
+      { href: "/admin/theme", label: "Theme & Branding", icon: IconTheme },
+    ],
+  },
 ];
 
-const growthLinks = [
-  { href: "/admin/growth", label: "Growth & AI Suite", icon: "⚡" },
-  { href: "/admin/seo", label: "SEO & Verification", icon: "⌁" },
-  { href: "/admin/monetization", label: "Monetization", icon: "✦" },
-  { href: "/admin/theme", label: "Design & Theme", icon: "◌" },
-];
-
-const titles: Record<string, string> = {
+const routeTitles: Record<string, string> = {
+  "/admin/dashboard": "Overview",
+  "/admin/growth": "Growth & Marketing Suite",
   "/admin/products": "Menu & Products",
-  "/admin/pages": "Dynamic Pages",
-  "/admin/articles": "Content Studio",
+  "/admin/pages": "Dynamic Page Builder",
+  "/admin/articles": "Editorial Articles",
   "/admin/locations": "Locations & Hours",
   "/admin/prices": "Prices & Sources",
-  "/admin/reviews": "Review Queue",
-  "/admin/growth": "Growth & Marketing Suite",
-  "/admin/seo": "SEO & Verification",
+  "/admin/reviews": "Verification Queue",
+  "/admin/seo": "SEO & Search Verification",
   "/admin/monetization": "Monetization & Ads",
-  "/admin/theme": "Theme & Hero Studio",
+  "/admin/theme": "Theme & Branding",
 };
 
 export default function AdminStudioShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "";
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  if (pathname.startsWith("/admin/login") || pathname === "/admin/dashboard" || pathname === "/admin") {
+  if (pathname.startsWith("/admin/login") || pathname === "/admin") {
     return <>{children}</>;
   }
 
-  const pageTitle =
-    Object.entries(titles).find(([key]) => pathname.startsWith(key))?.[1] || "Workspace";
+  const currentTitle =
+    Object.entries(routeTitles).find(([key]) =>
+      key === "/admin/dashboard" ? pathname === key : pathname.startsWith(key)
+    )?.[1] || "Workspace";
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
 
   return (
-    <div className="studio-shell">
-      <aside className="studio-sidebar">
-        <Link className="studio-brand" href="/admin/dashboard">
-          <span className="studio-brand-mark">CO</span>
-          <span>
-            COOK OUT <small>STUDIO / ADMIN</small>
-          </span>
-        </Link>
+    <div className="adm-shell">
+      {mobileOpen && (
+        <div
+          className="adm-backdrop"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-        <div className="studio-side-label">WORKSPACE</div>
-        {workspaceLinks.map((item) => (
-          <Link
-            key={item.href}
-            className={`studio-side-link ${isActive(item.href, item.exact) ? "active" : ""}`}
-            href={item.href}
-          >
-            <span>{item.icon}</span> {item.label}
+      <aside className={`adm-sidebar ${mobileOpen ? "is-open" : ""}`} aria-label="Admin navigation">
+        <div className="adm-brand-row">
+          <Link className="adm-brand" href="/admin/dashboard" onClick={() => setMobileOpen(false)}>
+            <span className="adm-brand-mark">CO</span>
+            <span className="adm-brand-text">
+              <strong>Cook Out</strong>
+              <small>Studio CMS</small>
+            </span>
           </Link>
-        ))}
-
-        <div className="studio-side-label">GROWTH SYSTEMS</div>
-        {growthLinks.map((item) => (
-          <Link
-            key={item.href}
-            className={`studio-side-link ${isActive(item.href) ? "active" : ""}`}
-            href={item.href}
+          <button
+            type="button"
+            className="adm-mobile-close"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation"
           >
-            <span>{item.icon}</span> {item.label}
-          </Link>
-        ))}
+            <IconClose />
+          </button>
+        </div>
 
-        <div className="studio-sidebar-bottom">
-          <span className="studio-avatar">O</span>
-          <div>
-            <strong>Owner Studio</strong>
-            <small>Enterprise CMS</small>
+        <nav className="adm-nav">
+          {navGroups.map((group) => (
+            <div key={group.group} className="adm-nav-group">
+              <div className="adm-nav-label">{group.group}</div>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.href, item.exact);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`adm-nav-link ${active ? "is-active" : ""}`}
+                  >
+                    <Icon className="adm-nav-icon" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="adm-sidebar-footer">
+          <div className="adm-user-badge">
+            <span className="adm-avatar">O</span>
+            <div className="adm-user-meta">
+              <strong>Owner Account</strong>
+              <small>Cloudflare Edge</small>
+            </div>
           </div>
           <form action="/api/admin/auth" method="post">
             <input type="hidden" name="action" value="logout" />
-            <button aria-label="Log out" title="Log out">↗</button>
+            <button type="submit" className="adm-logout-btn" aria-label="Log out" title="Sign out">
+              <IconLogout />
+            </button>
           </form>
         </div>
       </aside>
 
-      <section className="studio-main">
-        <header className="studio-topbar">
-          <div>
-            <Link href="/admin/dashboard" className="studio-breadcrumb">WORKSPACE</Link>
-            <span className="studio-slash">/</span>
-            <strong>{pageTitle}</strong>
+      <div className="adm-main">
+        <header className="adm-topbar">
+          <div className="adm-topbar-left">
+            <button
+              type="button"
+              className="adm-menu-toggle"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <IconMenu />
+            </button>
+            <nav className="adm-breadcrumbs" aria-label="Breadcrumb">
+              <Link href="/admin/dashboard">Studio</Link>
+              <span aria-hidden="true">/</span>
+              <strong>{currentTitle}</strong>
+            </nav>
           </div>
-          <div className="studio-top-actions">
-            <span className="studio-live"><i /> CMS STUDIO</span>
-            <Link href="/" target="_blank" rel="noreferrer">View live site ↗</Link>
+
+          <div className="adm-topbar-right">
+            <span className="adm-env-pill">
+              <i aria-hidden="true" />
+              Edge D1
+            </span>
+            <Link href="/" target="_blank" rel="noreferrer" className="adm-view-site">
+              <span>View site</span>
+              <IconExternal />
+            </Link>
           </div>
         </header>
-        <div className="studio-content studio-subpage">{children}</div>
-      </section>
+
+        <main className="adm-workspace studio-subpage">{children}</main>
+      </div>
     </div>
   );
 }
-

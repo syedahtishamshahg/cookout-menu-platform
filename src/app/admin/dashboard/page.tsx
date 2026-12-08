@@ -3,13 +3,28 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getAdminFromRequest } from "@/lib/admin-auth";
 import { getDatabase } from "@/lib/db";
+import {
+  IconArticles,
+  IconExternal,
+  IconGrowth,
+  IconLocations,
+  IconMonetization,
+  IconPages,
+  IconPrices,
+  IconProducts,
+  IconReviews,
+  IconSeo,
+  IconTheme,
+} from "@/components/admin-icons";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Cook Out Studio · Admin" };
+export const metadata = { title: "Cook Out Studio · Overview" };
 
 export default async function Dashboard() {
   const cookieStore = await cookies();
-  const request = new Request("https://cookout.local/admin", { headers: { Cookie: cookieStore.toString() } });
+  const request = new Request("https://cookout.local/admin", {
+    headers: { Cookie: cookieStore.toString() },
+  });
   const admin = await getAdminFromRequest(request);
   if (!admin) redirect("/admin/login");
 
@@ -30,85 +45,155 @@ export default async function Dashboard() {
       count("SELECT COUNT(*) AS n FROM locations"),
     ]);
     stats = { products, categories, nutrition, locations };
-  } catch { /* Keep the admin shell usable if a stats query fails. */ }
+  } catch {
+    /* Keep workspace usable if stats query fails. */
+  }
 
   const modules = [
-    { number: "01", title: "Menu & Products", desc: "Products, categories, images, nutrition and price fields.", href: "/admin/products", icon: "◈", state: "Available", tone: "ember" },
-    { number: "02", title: "Dynamic Pages", desc: "Create and organize custom dynamic pages and layouts.", href: "/admin/pages", icon: "▤", state: "Available", tone: "ember" },
-    { number: "03", title: "Editorial Studio", desc: "Write, structure and publish search-focused articles.", href: "/admin/articles", icon: "✳", state: "Available", tone: "gold" },
-    { number: "04", title: "Growth & AI Suite", desc: "Live D1 audits for SEO, AEO, GEO, AIO, SXO, Digital Ads & IndexNow.", href: "/admin/growth", icon: "⚡", state: "Available", tone: "violet" },
-    { number: "05", title: "Monetization & Ads", desc: "AdSense publisher settings, ad placements and affiliate links.", href: "/admin/monetization", icon: "✦", state: "Available", tone: "blue" },
-    { number: "06", title: "Design & Theme", desc: "Site identity, hero video, logo, layout presets and motion.", href: "/admin/theme", icon: "◌", state: "Available", tone: "pink" },
-    { number: "07", title: "Prices & Sources", desc: "Record verified prices per location and manage price sources.", href: "/admin/prices", icon: "$", state: "Available", tone: "gold" },
-    { number: "08", title: "Locations & Hours", desc: "Manage restaurant locations, addresses and opening hours.", href: "/admin/locations", icon: "⌖", state: "Available", tone: "gold" },
-    { number: "09", title: "Review Queue", desc: "Review public submissions before publishing changes.", href: "/admin/reviews", icon: "✓", state: "Available", tone: "green" },
+    {
+      title: "Menu & Products",
+      desc: "Manage product descriptions, status, verified image URLs, and catalog entries.",
+      href: "/admin/products",
+      tag: "Catalog",
+      icon: IconProducts,
+    },
+    {
+      title: "Dynamic Page Builder",
+      desc: "Create custom landing pages, reorder modular sections, and configure page SEO.",
+      href: "/admin/pages",
+      tag: "CMS",
+      icon: IconPages,
+    },
+    {
+      title: "Growth & AI Suite",
+      desc: "Live D1 audits across SEO, AEO, GEO, AIO, SXO, Digital Ads pixels, and IndexNow.",
+      href: "/admin/growth",
+      tag: "Intelligence",
+      icon: IconGrowth,
+    },
+    {
+      title: "Editorial Articles",
+      desc: "Draft, edit, and publish food guides, comparisons, and sponsored posts.",
+      href: "/admin/articles",
+      tag: "Blog",
+      icon: IconArticles,
+    },
+    {
+      title: "Prices & Sources",
+      desc: "Record store-level verified prices with capture dates and source citations.",
+      href: "/admin/prices",
+      tag: "Data",
+      icon: IconPrices,
+    },
+    {
+      title: "Locations & Hours",
+      desc: "Manage active Cook Out restaurant locations, addresses, and operating hours.",
+      href: "/admin/locations",
+      tag: "Local",
+      icon: IconLocations,
+    },
+    {
+      title: "Verification Queue",
+      desc: "Inspect incoming public corrections, advertising inquiries, and price updates.",
+      href: "/admin/reviews",
+      tag: "Moderation",
+      icon: IconReviews,
+    },
+    {
+      title: "SEO & Search Verification",
+      desc: "Configure Search Console / Bing verification codes, meta templates, and AI bots.",
+      href: "/admin/seo",
+      tag: "Search",
+      icon: IconSeo,
+    },
+    {
+      title: "Monetization & Ads",
+      desc: "Control AdSense publisher script, display ad placements, and affiliate links.",
+      href: "/admin/monetization",
+      tag: "Revenue",
+      icon: IconMonetization,
+    },
+    {
+      title: "Theme & Branding",
+      desc: "Customize brand logo, color palette, typography, hero video, and navigation.",
+      href: "/admin/theme",
+      tag: "Design",
+      icon: IconTheme,
+    },
   ];
 
   return (
-    <main className="studio-shell">
-      <aside className="studio-sidebar">
-        <Link className="studio-brand" href="/admin/dashboard"><span className="studio-brand-mark">CO</span><span>COOK OUT <small>STUDIO / ADMIN</small></span></Link>
-        <div className="studio-side-label">WORKSPACE</div>
-        <Link className="studio-side-link active" href="/admin/dashboard"><span>⌂</span> Overview</Link>
-        <Link className="studio-side-link" href="/admin/products"><span>◈</span> Menu &amp; Products</Link>
-        <Link className="studio-side-link" href="/admin/pages"><span>▤</span> Dynamic Pages</Link>
-        <Link className="studio-side-link" href="/admin/articles"><span>✳</span> Content Studio</Link>
-        <Link className="studio-side-link" href="/admin/locations"><span>⌖</span> Locations</Link>
-        <Link className="studio-side-link" href="/admin/prices"><span>$</span> Prices</Link>
-        <Link className="studio-side-link" href="/admin/reviews"><span>✓</span> Review Queue</Link>
-        <div className="studio-side-label">GROWTH SYSTEMS</div>
-        <Link className="studio-side-link" href="/admin/growth"><span>⚡</span> Growth &amp; AI Suite</Link>
-        <Link className="studio-side-link" href="/admin/seo"><span>⌁</span> SEO &amp; Verification</Link>
-        <Link className="studio-side-link" href="/admin/monetization"><span>✦</span> Monetization</Link>
-        <Link className="studio-side-link" href="/admin/theme"><span>◌</span> Design &amp; Theme</Link>
-        <div className="studio-sidebar-bottom">
-          <span className="studio-avatar">{admin.email.slice(0, 1).toUpperCase()}</span>
-          <div><strong>Owner account</strong><small>{admin.email}</small></div>
-          <form action="/api/admin/auth" method="post"><input type="hidden" name="action" value="logout" /><button aria-label="Log out" title="Log out">↗</button></form>
+    <div className="adm-overview">
+      <div className="adm-page-header">
+        <div>
+          <span className="adm-kicker">Workspace Overview</span>
+          <h1>Control Center</h1>
+          <p className="adm-subtitle">
+            Signed in as <code>{admin.email}</code>. Manage catalog data, custom pages, search visibility, and revenue controls.
+          </p>
         </div>
-      </aside>
-      <section className="studio-main">
-        <header className="studio-topbar">
-          <div><span className="studio-breadcrumb">WORKSPACE</span><span className="studio-slash">/</span><strong>Overview</strong></div>
-          <div className="studio-top-actions"><span className="studio-live"><i /> PRE-LAUNCH</span><Link href="/" target="_blank" rel="noreferrer">View live site ↗</Link></div>
-        </header>
-        <div className="studio-content">
-          <div className="studio-welcome">
-            <div>
-              <div className="studio-overline"><span /> CONTROL CENTER / 01</div>
-              <h1>Make the whole site<br /><em>work harder.</em></h1>
-              <p>One workspace for the Cook Out Index experience — content, menu data, CMS pages and search visibility systems.</p>
-            </div>
-            <div className="studio-orb" aria-hidden="true"><div className="studio-orb-core">CO<span>✦</span></div><i /><b /><small>CONTENT · SEARCH · EXPERIENCE</small></div>
-          </div>
-          <div className="studio-stat-grid">
-            <article className="studio-stat"><span>MENU PRODUCTS</span><strong>{stats.products.toString().padStart(2, "0")}</strong><small><i /> Database records</small><b>◈</b></article>
-            <article className="studio-stat"><span>CATEGORIES</span><strong>{stats.categories.toString().padStart(2, "0")}</strong><small>Menu structure</small><b>▦</b></article>
-            <article className="studio-stat"><span>NUTRITION RECORDS</span><strong>{stats.nutrition.toString().padStart(2, "0")}</strong><small>Source-aware data</small><b>⌁</b></article>
-            <article className="studio-stat"><span>LOCATIONS</span><strong>{stats.locations.toString().padStart(2, "0")}</strong><small>Location database</small><b>⌖</b></article>
-          </div>
-          <div className="studio-section-head">
-            <div>
-              <span className="studio-overline">YOUR TOOLKIT</span>
-              <h2>Control modules<span>.</span></h2>
-              <p>Every workspace below is live and connected to your platform.</p>
-            </div>
-            <span className="studio-count">09 MODULES / ALL AVAILABLE</span>
-          </div>
-          <div className="studio-module-grid">
-            {modules.map((m) => (
-              <article className={`studio-module ${m.tone}`} key={m.number}>
-                <div className="studio-module-top"><span className="studio-module-icon">{m.icon}</span><span className="studio-state ready">{m.state}</span></div>
-                <span className="studio-module-number">{m.number} / MODULE</span>
-                <h3>{m.title}</h3>
-                <p>{m.desc}</p>
-                <Link href={m.href}>Open workspace <b>↗</b></Link>
-              </article>
-            ))}
-          </div>
-          <footer className="studio-footer"><span>COOK OUT INDEX / STUDIO</span><span>Independent · Source-aware · Owner-controlled</span></footer>
+        <div className="adm-header-actions">
+          <Link href="/admin/pages" className="adm-btn adm-btn-secondary">
+            New Page
+          </Link>
+          <Link href="/admin/growth" className="adm-btn adm-btn-primary">
+            Run Growth Audit
+          </Link>
         </div>
+      </div>
+
+      <section className="adm-kpi-grid" aria-label="Database Metrics">
+        <article className="adm-kpi-card">
+          <span className="adm-kpi-label">Menu Products</span>
+          <strong className="adm-kpi-value">{stats.products.toString().padStart(2, "0")}</strong>
+          <span className="adm-kpi-meta">D1 database records</span>
+        </article>
+        <article className="adm-kpi-card">
+          <span className="adm-kpi-label">Categories</span>
+          <strong className="adm-kpi-value">{stats.categories.toString().padStart(2, "0")}</strong>
+          <span className="adm-kpi-meta">Active taxonomy</span>
+        </article>
+        <article className="adm-kpi-card">
+          <span className="adm-kpi-label">Nutrition Rows</span>
+          <strong className="adm-kpi-value">{stats.nutrition.toString().padStart(2, "0")}</strong>
+          <span className="adm-kpi-meta">Source-linked macros</span>
+        </article>
+        <article className="adm-kpi-card">
+          <span className="adm-kpi-label">Locations</span>
+          <strong className="adm-kpi-value">{stats.locations.toString().padStart(2, "0")}</strong>
+          <span className="adm-kpi-meta">Verified store records</span>
+        </article>
       </section>
-    </main>
+
+      <div className="adm-section-title-row">
+        <div>
+          <h2>Workspaces</h2>
+          <p>All operational modules connected to Cloudflare D1 and Workers AI.</p>
+        </div>
+        <span className="adm-count-pill">10 Modules Ready</span>
+      </div>
+
+      <section className="adm-module-grid" aria-label="Control Modules">
+        {modules.map((m) => {
+          const Icon = m.icon;
+          return (
+            <Link key={m.href} href={m.href} className="adm-module-card">
+              <div className="adm-module-top">
+                <span className="adm-module-icon">
+                  <Icon />
+                </span>
+                <span className="adm-module-tag">{m.tag}</span>
+              </div>
+              <h3>{m.title}</h3>
+              <p>{m.desc}</p>
+              <div className="adm-module-foot">
+                <span>Open workspace</span>
+                <IconExternal />
+              </div>
+            </Link>
+          );
+        })}
+      </section>
+    </div>
   );
 }
