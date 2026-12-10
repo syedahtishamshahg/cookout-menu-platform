@@ -1,4 +1,5 @@
-import { getDatabase } from "@/lib/db";
+﻿import { getDatabase } from "@/lib/db";
+import { notifySecurityEvent } from "@/lib/security-alerts";
 
 const COOKIE = "cookout_admin_session";
 const SESSION_DAYS = 7;
@@ -110,9 +111,10 @@ export function isSameOrigin(request: Request): boolean {
   }
 }
 
-/** Returns a 403 response when the mutation came from another origin. */
+/** Returns a 403 response and dispatches a throttled owner alert when a cross-origin mutation is blocked. */
 export function crossOriginResponse(request: Request): Response | null {
   if (isSameOrigin(request)) return null;
+  void notifySecurityEvent(request, "Blocked Cross-Origin (CSRF) Admin Mutation");
   return new Response(JSON.stringify({ error: "Cross-origin request rejected." }), {
     status: 403,
     headers: { "content-type": "application/json; charset=utf-8" },

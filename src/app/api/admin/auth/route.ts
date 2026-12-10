@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { createSession, crossOriginResponse, getAdminFromRequest, hashPassword, sessionCookie, verifyPassword, audit } from "@/lib/admin-auth";
 import { getDatabase } from "@/lib/db";
+import { notifySecurityEvent } from "@/lib/security-alerts";
 import { clientKey, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
@@ -36,7 +37,7 @@ export async function POST(request:Request){
   if(action==="request-code"){
    const ownerEmail=norm(e.OWNER_EMAIL||"");
    if(!ownerEmail||!e.RESEND_API_KEY||!e.RESEND_FROM_EMAIL)return reply({error:"Owner email verification is not configured. Configure OWNER_EMAIL, RESEND_API_KEY and RESEND_FROM_EMAIL in Cloudflare Worker secrets."},503);
-   if(!email||email!==ownerEmail)return reply({error:"This email is not authorized to register the owner account."},403);
+   if(!email||email!==ownerEmail){void notifySecurityEvent(request,"Unauthorized Owner Code Request",{attemptedEmail:email});return reply({error:"This email is not authorized to register the owner account."},403);}
    const existing=await db.prepare("SELECT id FROM admin_accounts LIMIT 1").all() as {results?:unknown[]};
    if(existing.results?.length)return reply({error:"Owner registration is closed. Please sign in."},409);
    const recent=await db.prepare("SELECT COUNT(*) AS count FROM admin_email_verifications WHERE email=? AND created_at>?").bind(email,new Date(Date.now()-3600000).toISOString()).all() as {results?:Array<{count:number}>};
@@ -48,7 +49,7 @@ export async function POST(request:Request){
    return reply({ok:true,message:"Verification code sent. Check Gmail inbox and spam."});
   }
   if(action==="register"){
-   if(!e.OWNER_EMAIL||email!==norm(e.OWNER_EMAIL))return reply({error:"Only the configured owner email can register."},403);
+   if(!e.OWNER_EMAIL||email!==norm(e.OWNER_EMAIL)){void notifySecurityEvent(request,"Unauthorized Owner Registration Attempt",{attemptedEmail:email});return reply({error:"Only the configured owner email can register."},403);}
    if(!password||password.length<14)return reply({error:"Use a password of at least 14 characters."},400);
    if(password!==String(body.confirmPassword||""))return reply({error:"Passwords do not match."},400);
    const existing=await db.prepare("SELECT id FROM admin_accounts LIMIT 1").all() as {results?:unknown[]};
@@ -72,10 +73,10 @@ export async function POST(request:Request){
    return new NextResponse(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":"cookout_admin_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"}});
   }
   if(!email||!password)return reply({error:"Email and password are required."},400);
-  if(!e.OWNER_EMAIL||email!==norm(e.OWNER_EMAIL))return reply({error:"Invalid email or password."},401);
+  if(!e.OWNER_EMAIL||email!==norm(e.OWNER_EMAIL)){void notifySecurityEvent(request,"Failed Admin Login (Wrong Email)",{attemptedEmail:email});return reply({error:"Invalid email or password."},401);}
   const rows=await db.prepare("SELECT id,email,password_hash,role,status FROM admin_accounts WHERE email=? LIMIT 1").bind(email).all() as {results?:Array<{id:string;email:string;password_hash:string;role:string;status:string}>};
   const admin=rows.results?.[0];
-  if(!admin||admin.status!=="active"||!(await verifyPassword(password,admin.password_hash)))return reply({error:"Invalid email or password."},401);
+  if(!admin||admin.status!=="active"||!(await verifyPassword(password,admin.password_hash))){void notifySecurityEvent(request,"Failed Admin Login (Wrong Password)",{attemptedEmail:email});return reply({error:"Invalid email or password."},401);}
   const token=await createSession(admin.id);
   await db.prepare("UPDATE admin_accounts SET last_login_at=? WHERE id=?").bind(new Date().toISOString(),admin.id).all();
   await audit(admin.id,"login","admin",admin.id);

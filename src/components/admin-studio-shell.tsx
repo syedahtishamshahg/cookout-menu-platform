@@ -1,8 +1,8 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   IconArticles,
   IconClose,
@@ -64,12 +64,40 @@ const routeTitles: Record<string, string> = {
   "/admin/theme": "Theme & Branding",
 };
 
-export default function AdminStudioShell({ children }: { children: React.ReactNode }) {
+type ShellProps = {
+  children: React.ReactNode;
+  isAuthenticated: boolean;
+  adminEmail: string;
+};
+
+export default function AdminStudioShell({ children, isAuthenticated, adminEmail }: ShellProps) {
   const pathname = usePathname() || "";
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  if (pathname.startsWith("/admin/login") || pathname === "/admin") {
+  const isLoginRoute = pathname.startsWith("/admin/login");
+  const isRootAdmin = pathname === "/admin";
+
+  useEffect(() => {
+    if (!isAuthenticated && !isLoginRoute && !isRootAdmin) {
+      router.replace("/admin/login");
+    }
+  }, [isAuthenticated, isLoginRoute, isRootAdmin, router]);
+
+  if (isLoginRoute || isRootAdmin) {
     return <>{children}</>;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <main className="admin-auth-page">
+        <div className="admin-auth-card" style={{ textAlign: "center" }}>
+          <span className="adm-kicker">Security Gate</span>
+          <h1>Authentication Required</h1>
+          <p>Private owner workspace. Redirecting to login…</p>
+        </div>
+      </main>
+    );
   }
 
   const currentTitle =
@@ -134,10 +162,10 @@ export default function AdminStudioShell({ children }: { children: React.ReactNo
 
         <div className="adm-sidebar-footer">
           <div className="adm-user-badge">
-            <span className="adm-avatar">O</span>
+            <span className="adm-avatar">{(adminEmail || "O").slice(0, 1).toUpperCase()}</span>
             <div className="adm-user-meta">
               <strong>Owner Account</strong>
-              <small>Cloudflare Edge</small>
+              <small>{adminEmail || "Secured Session"}</small>
             </div>
           </div>
           <form action="/api/admin/auth" method="post">
@@ -170,7 +198,7 @@ export default function AdminStudioShell({ children }: { children: React.ReactNo
           <div className="adm-topbar-right">
             <span className="adm-env-pill">
               <i aria-hidden="true" />
-              Edge D1
+              Shield Active
             </span>
             <Link href="/" target="_blank" rel="noreferrer" className="adm-view-site">
               <span>View site</span>

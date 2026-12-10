@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { submissionSchema } from "@/lib/submissions";
 import { createSubmission } from "@/lib/repository";
 import { getDatabase } from "@/lib/db";
+import { notifySecurityEvent } from "@/lib/security-alerts";
 import { clientKey, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,8 @@ export async function POST(request: Request) {
   try {
     const limit = await consumeRateLimit(getDatabase(), "submission:" + ip, 5, 3600);
     if (!limit.allowed) {
-      const limited = tooManyRequests(limit.retryAfterSeconds);
+      void notifySecurityEvent(request, "Public Form Rate-Limit Flood Blocked");
+        const limited = tooManyRequests(limit.retryAfterSeconds);
       return NextResponse.json(limited.body, { status: 429, headers: limited.headers });
     }
   } catch {
@@ -77,3 +79,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

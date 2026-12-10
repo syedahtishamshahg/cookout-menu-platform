@@ -1,90 +1,191 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { AI_LANGUAGES } from "@/lib/ai-languages";
 
 type Message = {
   role: "user" | "assistant";
   content: string;
 };
 
-const starters = [
-  "What can I order at Cook Out?",
-  "How many calories are in the Huge Hamburger?",
-  "Build me a high-protein tray",
-  "Explain Cook Out prices and why they vary",
+type TrayCardPart = {
+  name: string;
+  slug: string;
+  cal: number;
+  pro: number;
+};
+
+type TrayCardPayload = {
+  main: TrayCardPart;
+  side1: TrayCardPart;
+  side2: TrayCardPart;
+  drink: TrayCardPart;
+  calories: number;
+  protein_g: number;
+  sodium_mg: number;
+};
+
+const STARTERS = [
+  "I don't know what to eat today — ask my mood!",
+  "Auto-build a high-protein Cook Out tray",
+  "Build a tray with Big Double, Cajun fries & Hushpuppies",
+  "Top Cook Out milkshake flavors & mixes",
 ];
 
-const menu = [
-  "Small Hamburger",
-  "Regular Hamburger",
-  "Huge Hamburger",
-  "Big Double",
-  "Char-Grilled Chicken Breast",
-  "Hot Crispy Spicy Chicken Breast",
-  "Reg BBQ Sandwich",
-  "Hot Dog",
-  "Cajun Wrap",
-  "Ranch Wrap",
-  "Honey Mustard Wrap",
-  "Chicken Strips (3)",
-];
+interface SpeechRecResult {
+  transcript: string;
+}
+interface SpeechRecEvent {
+  results: ArrayLike<ArrayLike<SpeechRecResult>>;
+}
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: SpeechRecEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+type SpeechRecCtor = new () => BrowserSpeechRecognition;
 
-function localAnswer(question: string) {
-  const q = question.toLowerCase().trim();
+function getSpeechCtor(): SpeechRecCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecCtor;
+    webkitSpeechRecognition?: SpeechRecCtor;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
 
-  if (/^(hi|hello|hey|assalam|salam|aoa|good morning|good afternoon|good evening)\b/.test(q)) {
-    return "Hello! 👋 I’m your Cook Out Assistant assistant. I can help you explore the menu, understand nutrition, compare options, build a tray, discuss prices, find site information, or answer general questions.\n\nWhat would you like to know?";
+function stripForSpeech(markdown: string): string {
+  return markdown
+    .replace(/\[\[TRAY_CARD:[\s\S]*?\]\]/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[#*_`👉•]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function renderInlineFormatting(text: string): React.ReactNode[] {
+  const tokens = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g);
+  return tokens.map((part, idx) => {
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const label = linkMatch[1];
+      const href = linkMatch[2];
+      if (href.startsWith("/")) {
+        return (
+          <Link
+            key={idx}
+            href={href}
+            style={{
+              color: "#d9412b",
+              fontWeight: 700,
+              textDecoration: "underline",
+              textUnderlineOffset: "3px",
+            }}
+          >
+            {label}
+          </Link>
+        );
+      }
+      return (
+        <a key={idx} href={href} target="_blank" rel="noreferrer" style={{ color: "#d9412b", fontWeight: 700, textDecoration: "underline" }}>
+          {label}
+        </a>
+      );
+    }
+    const boldMatch = part.match(/^\*\*([^*]+)\*\*$/);
+    if (boldMatch) {
+      return <strong key={idx}>{boldMatch[1]}</strong>;
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function TrayVisualCard({ payload }: { payload: TrayCardPayload }) {
+  const rows = [
+    { role: "Main", part: payload.main },
+    { role: "Side 1", part: payload.side1 },
+    { role: "Side 2", part: payload.side2 },
+    { role: "Drink", part: payload.drink },
+  ];
+
+  return (
+    <div
+      style={{
+        padding: 12,
+        borderRadius: 12,
+        background: "var(--paper, #fffaf5)",
+        border: "1px solid var(--line, #e9dfd5)",
+        marginBottom: 8,
+        display: "grid",
+        gap: 8,
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <strong style={{ fontSize: 12, letterSpacing: ".04em", textTransform: "uppercase", color: "#d9412b" }}>
+          Automated Tray Summary
+        </strong>
+        <span style={{ fontSize: 11, fontWeight: 700 }}>{payload.calories} cal</span>
+      </div>
+      <div style={{ display: "grid", gap: 5, fontSize: 12 }}>
+        {rows.map((r) => (
+          <div key={r.role} style={{ display: "flex", justifyContent: "space-between", gap: 8, borderBottom: "1px solid rgba(128,128,128,.12)", paddingBottom: 4 }}>
+            <span>
+              <strong style={{ opacity: 0.7 }}>{r.role}:</strong>{" "}
+              <Link href={`/menu/${r.part.slug}`} style={{ color: "#d9412b", fontWeight: 700, textDecoration: "underline" }}>
+                {r.part.name}
+              </Link>
+            </span>
+            <span style={{ opacity: 0.75, whiteSpace: "nowrap" }}>{r.part.cal} cal</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, paddingTop: 2 }}>
+        <span>{payload.protein_g}g Protein</span>
+        <span>{payload.sodium_mg}mg Sodium</span>
+        <Link href="/tools/tray-builder/" style={{ color: "#d9412b" }}>Customize →</Link>
+      </div>
+    </div>
+  );
+}
+
+function FormattedMessage({ content }: { content: string }) {
+  let remaining = content;
+  let trayPayload: TrayCardPayload | null = null;
+
+  const trayMatch = content.match(/\[\[TRAY_CARD:([\s\S]*?)\]\]/);
+  if (trayMatch) {
+    try {
+      trayPayload = JSON.parse(trayMatch[1]) as TrayCardPayload;
+      remaining = content.replace(trayMatch[0], "").trim();
+    } catch {
+      trayPayload = null;
+    }
   }
 
-  if (/^(thanks|thank you|thx|shukriya|jazak)/.test(q)) {
-    return "You’re very welcome! 😊 If you want, ask me another question about the Cook Out menu, nutrition, trays, shakes, prices or locations.";
-  }
-
-  if (q.includes("huge hamburger") && q.includes("calorie")) {
-    return "The current nutrition record published in our database lists the **Huge Hamburger at 516 calories**, with **40g protein** and **410mg sodium**.\n\nBecause this is an independent resource, use the restaurant/source information for the latest official details.";
-  }
-
-  if (q.includes("burger") || q.includes("hamburger")) {
-    return "Here’s what our current published database contains for burger items:\n\n• Small Hamburger\n• Regular Hamburger\n• Huge Hamburger\n• Big Double\n\n### How I can help\nI can compare these by the nutrition data we have, explain what is verified versus unknown, or help you choose based on a goal such as calories or protein.\n\n**Important:** this site is independent and unofficial, and menu availability can vary by restaurant.";
-  }
-
-  if (q.includes("protein") && (q.includes("tray") || q.includes("meal") || q.includes("order"))) {
-    return "Absolutely — we can build a higher-protein choice around the nutrition records currently published on this site.\n\n### A practical approach\n1. Start with a protein-focused main item.\n2. Add a side you actually want rather than assuming every tray combination is identical.\n3. Check the nutrition page for the exact item data we have.\n4. Treat location-specific menu availability as something to verify with the restaurant.\n\nIf you tell me your **calorie target** and whether you prefer **burger, chicken, BBQ or wrap**, I can structure the choice for you.";
-  }
-
-  if (q.includes("protein")) {
-    return "Our current database contains nutrition records for 12 menu items. I can explain the available nutrition data, but I won’t invent missing values.\n\nFor a useful answer, ask something specific such as **“How much protein is in the Huge Hamburger?”** or tell me your calorie/protein target and I’ll help you plan around the published data.";
-  }
-
-  if (q.includes("calorie") || q.includes("nutrition") || q.includes("sodium")) {
-    return "I can help with calories, protein and sodium using the nutrition records currently published on this site.\n\nFor example, the **Huge Hamburger** is listed at **516 calories, 40g protein and 410mg sodium**.\n\nAsk me about a specific item and I’ll give you the data we currently have, while clearly separating verified information from anything we don’t know.";
-  }
-
-  if (q.includes("price")) {
-    return "Cook Out pricing needs to be handled carefully because prices can vary by restaurant and over time.\n\nOur database currently does **not** claim a single nationwide price as a universal fact. We publish prices only when there is a source/context for them.\n\nIf you tell me a **state/city or restaurant location**, I can explain what information the site currently has and what still needs verification.";
-  }
-
-  if (q.includes("menu") || q.includes("items") || q.includes("what can i order")) {
-    return "Here’s the current set of menu items represented in our published database:\n\n" + menu.map((x) => "• " + x).join("\n") + "\n\n### Explore further\nYou can ask me to focus on burgers, chicken, BBQ, wraps, hot dogs, nutrition, prices, trays or shakes. I’ll distinguish published data from information that still needs verification.";
-  }
-
-  if (q.includes("tray")) {
-    return "Absolutely — let’s build it properly. 🍔🔥\n\n### High-protein starting point\n• **Huge Hamburger** — 516 calories · 40g protein · 410mg sodium\n• **Chicken Strip Club** — 846 calories · 39g protein · 2,539mg sodium\n• **BBQ Plate** — 976 calories · 35g protein · 2,445mg sodium\n• **Chicken Strip Sandwich** — 674 calories · 28g protein · 1,804mg sodium\n\n### Important\nThe site currently has published item-level nutrition, but it does **not** have a verified universal tray-combination and price table. I won’t invent an official tray rule.\n\nGive me your **calorie target** and whether you want **burger, chicken, BBQ, hot dog or wrap**. I’ll build a concrete meal plan, show the nutrition arithmetic, explain the trade-offs, and clearly separate verified facts from planning suggestions.";
-  }
-
-  if (q.includes("shake")) {
-    return "I can help with Cook Out shakes and combinations, but I don’t want to invent flavor availability or nutrition that we haven’t verified.\n\nTell me the flavor or combination you’re interested in, and I’ll work from the published information available on the site.";
-  }
-
-  if (q.includes("location") || q.includes("hours") || q.includes("open")) {
-    return "I can help you navigate the site's **Locations** and **Hours** sections. For a specific restaurant, give me the **city/state** and I’ll explain what information is available.\n\nHours and availability can change, so the restaurant itself is the final source for same-day confirmation.";
-  }
-
-  if (q.includes("who are you") || q.includes("what are you")) {
-    return "I’m **Cook Out Assistant**, the conversational assistant built into this independent Cook Out information platform. I’m designed to help with menu discovery, nutrition, prices, trays, shakes, locations and general questions — while avoiding made-up facts when our published data is incomplete.";
-  }
-
-  return "I’m here to help. 😊 I can have a full conversation about the Cook Out information published on this site, and I can also handle general questions when the AI service is available.\n\nTry asking something specific, for example:\n• “What burgers are available?”\n• “Build me a high-protein tray.”\n• “How many calories are in the Huge Hamburger?”\n• “Why do Cook Out prices vary?”\n• “What can I order?”";
+  const lines = remaining.split("\n");
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      {trayPayload && <TrayVisualCard payload={trayPayload} />}
+      {lines.map((line, i) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={i} style={{ height: 4 }} />;
+        if (trimmed.startsWith("### ")) {
+          return (
+            <strong key={i} style={{ fontSize: 14, display: "block", marginTop: 4 }}>
+              {renderInlineFormatting(trimmed.slice(4))}
+            </strong>
+          );
+        }
+        return <div key={i}>{renderInlineFormatting(line)}</div>;
+      })}
+    </div>
+  );
 }
 
 export default function AIAssistant({ embedded = false }: { embedded?: boolean }) {
@@ -93,63 +194,199 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
     {
       role: "assistant",
       content:
-        "Hi! 👋 I’m Cook Out Assistant. Ask me anything about the menu, nutrition, prices, trays, shakes, locations or this website. I’ll give you a useful answer and clearly flag information that still needs verification.",
+        "Hi! I am **Cook Out AI** — powered by OpenAI & Google edge streaming, voice chat, and automated Tray building across our **140 menu items** in **140+ world languages**. Ask me what to eat, build a tray, or speak in your own language!",
     },
   ]);
   const [input, setInput] = useState("");
+  const [language, setLanguage] = useState("auto");
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const recRef = useRef<BrowserSpeechRecognition | null>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, busy]);
 
+  function stopSpeaking() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingIdx(null);
+  }
+
+  function speakText(text: string, idx: number) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    stopSpeaking();
+    const clean = stripForSpeech(text);
+    if (!clean) return;
+
+    const utter = new SpeechSynthesisUtterance(clean);
+    const selected = AI_LANGUAGES.find((l) => l.code === language);
+    utter.lang = selected ? selected.speechLang : "en-US";
+    utter.rate = 1.02;
+    utter.onend = () => setSpeakingIdx(null);
+    utter.onerror = () => setSpeakingIdx(null);
+    setSpeakingIdx(idx);
+    window.speechSynthesis.speak(utter);
+  }
+
   async function send(text = input) {
     const question = text.trim();
     if (!question || busy) return;
 
+    stopSpeaking();
     const userMessage: Message = { role: "user", content: question };
     const history = [...messages, userMessage];
+    const assistantIndex = history.length;
 
-    setMessages((current) => [...current, userMessage]);
+    setMessages([...history, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
+
+    let accumulated = "";
 
     try {
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-12) }),
+        body: JSON.stringify({ messages: history.slice(-10), language }),
       });
 
-      const raw: unknown = await response.json().catch(() => ({}));
-      const data: { answer?: unknown } = raw !== null && typeof raw === "object" ? raw as { answer?: unknown } : {};
-      const answer = typeof data.answer === "string" ? data.answer.trim() : "";
-
-      if (!response.ok || !answer) {
-        throw new Error("AI response unavailable");
+      if (!response.ok || !response.body) {
+        throw new Error("Stream unavailable");
       }
 
-      setMessages((current) => [
-        ...current,
-        { role: "assistant", content: answer },
-      ]);
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const raw = (await response.json()) as { answer?: string; error?: string };
+        const jsonReply = raw.answer || raw.error || "Unable to respond right now.";
+        accumulated = jsonReply;
+        setMessages((curr) =>
+          curr.map((m, i) => (i === assistantIndex ? { ...m, content: jsonReply } : m))
+        );
+      } else {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n");
+          buffer = parts.pop() || "";
+
+          for (const line of parts) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const payload = trimmed.slice(5).trim();
+            if (payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload) as {
+                response?: string;
+                choices?: Array<{ delta?: { content?: string } }>;
+                delta?: { text?: string };
+              };
+              const piece =
+                parsed.response ??
+                parsed.choices?.[0]?.delta?.content ??
+                parsed.delta?.text ??
+                "";
+              if (piece) {
+                accumulated += piece;
+                const snapshot = accumulated;
+                setMessages((curr) =>
+                  curr.map((m, i) => (i === assistantIndex ? { ...m, content: snapshot } : m))
+                );
+              }
+            } catch {
+              // ignore partial SSE chunk
+            }
+          }
+        }
+      }
+
+      if (!accumulated.trim()) {
+        const emptyReply = "I am ready to help! Ask about any Cook Out burger, tray, shake, calories, or price.";
+        accumulated = emptyReply;
+        setMessages((curr) =>
+          curr.map((m, i) => (i === assistantIndex ? { ...m, content: emptyReply } : m))
+        );
+      }
+
+      const finalSpoken = accumulated;
+      if (voiceMode) {
+        speakText(finalSpoken, assistantIndex);
+      }
     } catch {
-      setMessages((current) => [
-        ...current,
-        { role: "assistant", content: localAnswer(question) },
-      ]);
+      const fallbackText =
+        "I am ready to help! Try asking about [Big Double Burger](/menu/big-double), [Tray Calculator](/tools/tray-builder/), or [40+ Milkshakes](/shakes/).";
+      setMessages((curr) =>
+        curr.map((m, i) => (i === assistantIndex ? { ...m, content: fallbackText } : m))
+      );
+      if (voiceMode) speakText(fallbackText, assistantIndex);
     } finally {
       setBusy(false);
     }
   }
 
+  function toggleMic() {
+    if (listening && recRef.current) {
+      recRef.current.stop();
+      setListening(false);
+      return;
+    }
+
+    const Ctor = getSpeechCtor();
+    if (!Ctor) {
+      setMessages((curr) => [
+        ...curr,
+        {
+          role: "assistant",
+          content: "Voice microphone input requires Chrome, Edge, or Safari with microphone permission enabled.",
+        },
+      ]);
+      return;
+    }
+
+    stopSpeaking();
+    const rec = new Ctor();
+    const selected = AI_LANGUAGES.find((l) => l.code === language);
+    rec.lang = selected ? selected.speechLang : "en-US";
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    let finalTranscript = "";
+    rec.onresult = (event: SpeechRecEvent) => {
+      let text = "";
+      for (let i = 0; i < event.results.length; i++) {
+        text += event.results[i][0].transcript;
+      }
+      finalTranscript = text;
+      setInput(text);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => {
+      setListening(false);
+      if (voiceMode && finalTranscript.trim()) {
+        void send(finalTranscript.trim());
+      }
+    };
+
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
+
   function clearChat() {
+    stopSpeaking();
     setMessages([
       {
         role: "assistant",
-        content:
-          "Chat cleared. 👋 I’m ready for your next question about Cook Out, nutrition, prices, trays, shakes, locations or the website.",
+        content: "Chat cleared. Ask me what to eat, build a tray, or pick any of 140+ languages!",
       },
     ]);
   }
@@ -162,46 +399,94 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
             <div className="ai-brand">
               <span className="ai-orb">✦</span>
               <div>
-                <strong>Cook Out Assistant</strong>
-                <small><span className="ai-status-dot" /> Smart assistant · source-aware</small>
+                <strong>Cook Out AI</strong>
+                <small><span className="ai-status-dot" /> OpenAI &amp; Google Edge · 140+ Langs</small>
               </div>
             </div>
             <div className="ai-head-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  if (voiceMode) stopSpeaking();
+                  setVoiceMode((v) => !v);
+                }}
+                title={voiceMode ? "Voice Chat Mode ON" : "Enable Two-Way Voice Chat"}
+                aria-label="Toggle Voice Mode"
+                style={{
+                  width: "auto",
+                  padding: "0 9px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  background: voiceMode ? "#d9412b" : undefined,
+                  color: voiceMode ? "#fff" : undefined,
+                }}
+              >
+                {voiceMode ? "🔊 Voice ON" : "🔇 Voice"}
+              </button>
               <button type="button" onClick={clearChat} aria-label="Clear chat" title="Clear chat">↻</button>
               {!embedded && <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant">×</button>}
             </div>
           </div>
 
-          <div className="ai-chat-intro">
-            <div className="ai-intro-badge">AI</div>
+          <div className="ai-chat-intro" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
             <div>
-              <strong>What can I help you with?</strong>
-              <span>Ask naturally — no special commands needed.</span>
+              <strong>Concierge &amp; Tray Automation</strong>
+              <span>140 items · voice chat · global languages</span>
             </div>
+            <select
+              aria-label="Select AI language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              style={{ padding: "5px 9px", fontSize: 11, borderRadius: 8, width: "auto", maxWidth: 185 }}
+            >
+              {AI_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>{l.label}</option>
+              ))}
+            </select>
           </div>
 
           <div className="ai-messages">
             {messages.map((message, index) => (
               <div className={"ai-message-row " + message.role} key={index}>
                 <span className="ai-avatar">{message.role === "assistant" ? "✦" : "You"}</span>
-                <div className={"ai-message " + message.role}>{message.content}</div>
+                <div className={"ai-message " + message.role}>
+                  {message.content ? (
+                    <FormattedMessage content={message.content} />
+                  ) : (
+                    <div className="ai-typing"><i /><i /><i /><span>Streaming…</span></div>
+                  )}
+                  {message.role === "assistant" && message.content && (
+                    <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
+                      <button
+                        type="button"
+                        onClick={() => (speakingIdx === index ? stopSpeaking() : speakText(message.content, index))}
+                        style={{
+                          border: "1px solid var(--line)",
+                          background: "transparent",
+                          color: "var(--muted)",
+                          fontSize: 10,
+                          fontWeight: 700,
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {speakingIdx === index ? "⏹ Stop Audio" : "🔊 Listen"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
-            {busy && (
-              <div className="ai-message-row assistant">
-                <span className="ai-avatar">✦</span>
-                <div className="ai-message assistant ai-typing"><i /><i /><i /><span>Thinking…</span></div>
-              </div>
-            )}
             <div ref={endRef} />
           </div>
 
           {messages.length === 1 && (
             <div className="ai-starters">
-              <div className="ai-starters-label">Try asking</div>
+              <div className="ai-starters-label">Try Asking or Auto-Building</div>
               <div className="ai-starters-row">
-                {starters.map((starter) => (
-                  <button type="button" key={starter} onClick={() => send(starter)}>{starter}</button>
+                {STARTERS.map((starter) => (
+                  <button type="button" key={starter} onClick={() => void send(starter)}>{starter}</button>
                 ))}
               </div>
             </div>
@@ -214,10 +499,23 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
               void send();
             }}
           >
+            <button
+              type="button"
+              onClick={toggleMic}
+              aria-label={listening ? "Stop voice input" : "Start voice dictation"}
+              title={listening ? "Listening… Click to stop" : "Speak with microphone"}
+              style={{
+                background: listening ? "#d9412b" : "#f2ebe5",
+                color: listening ? "#fff" : "#171513",
+                width: 42,
+              }}
+            >
+              {listening ? "●" : "🎙"}
+            </button>
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask anything about Cook Out…"
+              placeholder={listening ? "Listening… speak now" : "Ask, build a tray, or speak…"}
               aria-label="Ask Cook Out Assistant"
               disabled={busy}
             />
@@ -225,7 +523,7 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
           </form>
 
           <div className="ai-disclaimer">
-            Independent & unofficial · AI may make mistakes · Verify important restaurant details
+            Independent &amp; unofficial · OpenAI/Google Edge AI · Verify local store prices
           </div>
         </aside>
       )}
@@ -233,7 +531,7 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
       {!embedded && (
         <button type="button" className={"ai-launcher " + (open ? "active" : "")} onClick={() => setOpen((value) => !value)} aria-label="Open Cook Out Assistant">
           <span className="ai-launcher-icon">✦</span>
-          <span><b>Ask Assistant</b><small>Powerful menu & meal assistant</small></span>
+          <span><b>Ask AI · Voice</b><small>OpenAI &amp; Google Edge AI</small></span>
         </button>
       )}
     </>
