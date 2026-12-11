@@ -3,7 +3,7 @@ import { getDatabase } from "@/lib/db";
 import { menuItems, type MenuItem } from "@/lib/menu";
 import { getAiLanguageName } from "@/lib/ai-languages";
 import { clientKey, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { listLocationHours, listLocations, listMenuItems, listNutrition, listVerifiedPrices } from "@/lib/repository";
+import { listLocationHours, listLocations, listNutrition, listVerifiedPrices } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +20,6 @@ type TraySummary = {
   calories: number;
   protein_g: number;
   sodium_mg: number;
-};
-
-const LANGUAGE_NAMES: Record<string, string> = {
-  auto: "automatically match the exact language the user writes or speaks (English, Urdu, Roman Urdu, German, Spanish, Arabic, Hindi, French, etc.)",
-  "en-US": "English",
-  "ur-PK": "Urdu (اردو)",
-  "de-DE": "German (Deutsch)",
-  "es-ES": "Spanish (Español)",
-  "ar-AE": "Arabic (العربية)",
-  "hi-IN": "Hindi (हिन्दी)",
-  "fr-FR": "French (Français)",
 };
 
 function jsonResponse(data: unknown, status = 200) {
@@ -134,6 +123,31 @@ function formatTrayMarker(tray: TraySummary): string {
   return `[[TRAY_CARD:${JSON.stringify(payload)}]]\n\n`;
 }
 
+function selectRelevantCatalog(query: string): string {
+  const tokens = query
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3);
+
+  const scored = menuItems.map((item) => {
+    const text = `${item.name} ${item.category} ${item.description}`.toLowerCase();
+    let score = 0;
+    for (const t of tokens) {
+      if (text.includes(t)) score += 2;
+    }
+    if (item.tray_eligible) score += 0.5;
+    return { item, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 22).map(({ item }) => {
+    const cal = item.nutrition ? `${item.nutrition.calories}cal/${item.nutrition.protein_g}gP/${item.nutrition.sodium_mg}mgNa` : "";
+    return `${item.name} [${item.category}] (${cal}) -> /menu/${item.slug}`;
+  });
+
+  return top.join("\n");
+}
+
 function makeSseStream(text: string): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   return new ReadableStream({
@@ -177,7 +191,7 @@ function buildSmartFallback(question: string, tray: TraySummary | null): string 
   const q = question.toLowerCase();
 
   if (tray) {
-    return `${prefix}Here is your automated Cook Out Tray built from our verified menu catalog:\n• **Main:** [${tray.main.name}](/menu/${tray.main.slug})\n• **Side 1:** [${tray.side1.name}](/menu/${tray.side1.slug})\n• **Side 2:** [${tray.side2.name}](/menu/${tray.side2.slug})\n• **Drink:** [${tray.drink.name}](/menu/${tray.drink.slug})\n\n**Verified Totals:** **${tray.calories} calories**, **${tray.protein_g}g protein**, and **${tray.sodium_mg}mg sodium**.\n\nWant me to swap any side or adjust for lower sodium or higher protein?`;
+    return `${prefix}Here is your automated Cook Out Tray built from our verified menu catalog:\n• **Main:** [${tray.main.name}](/menu/${tray.main.slug})\n• **Side 1:** [${tray.side1.name}](/menu/${tray.side1.slug})\n• **Side 2:** [${tray.side2.name}](/menu/${tray.side2.slug})\n• **Drink:** [${tray.drink.name}](/menu/${tray.drink.slug})\n\n**Totals:** **${tray.calories} calories**, **${tray.protein_g}g protein**, and **${tray.sodium_mg}mg sodium**. Want me to swap any item or tailor it for lower sodium or higher protein?`;
   }
 
   for (const item of menuItems) {
@@ -191,27 +205,14 @@ function buildSmartFallback(question: string, tray: TraySummary | null): string 
   }
 
   if (q.includes("what to eat") || q.includes("decide") || q.includes("mood") || q.includes("کیا کھاؤں")) {
-    return `### Let's Find Your Perfect Cook Out Order!\n\nTell me a little about how you're feeling right now:\n1. **Craving:** Flame-grilled beef burger, crispy/grilled chicken, Carolina BBQ, or a thick milkshake?\n2. **Appetite:** Quick light bite or a full **Cook Out Tray** (1 Main + 2 Sides + Drink)?\n3. **Goal:** Comfort cheat meal, spicy kick, or high-protein under 1,000 calories?\n\nReply with your mood and I will automate a tailored recommendation for you!`;
+    return `### Let's Find Your Perfect Cook Out Order!\n\nTell me how you're feeling right now:\n1. **Craving:** Charbroiled beef burger, crispy/grilled chicken, Carolina BBQ, or a thick milkshake?\n2. **Appetite:** Light snack or a full **Cook Out Tray** (1 Main + 2 Sides + Drink)?\n3. **Goal:** Comfort cheat meal, spicy kick, or high-protein under 1,000 calories?\n\nReply with your mood and I will build the ideal recommendation for you!`;
   }
 
-  if (q.includes("shake") || q.includes("milkshake") || q.includes("flavor")) {
-    return `### 40+ Handcrafted Milkshakes\n\nCook Out serves **40+ thick milkshakes** year-round (plus seasonal Fresh Watermelon in summer and Eggnog in winter), and you can mix any two flavors!\n\n• **Customer Favorites:** [Oreo Milkshake](/menu/oreo-milkshake), [Banana Pudding Milkshake](/menu/banana-pudding-milkshake), [Reese's Cup Milkshake](/menu/reeses-cup-milkshake)\n\n👉 [Explore All Shakes](/shakes/) · [Open Shake Mixer](/tools/shake-mixer/)`;
-  }
-
-  return `Hello! I am **Cook Out AI**, your intelligent menu & tray concierge. Ask me anything about our **140 menu items**, calories/protein/sodium, **40+ shakes**, or tell me to **auto-build a Tray** for you!\n\n• [Browse Full Menu](/menu/)\n• [Open Tray Calculator](/tools/tray-builder/)\n• [Explore 40+ Shakes](/shakes/)`;
+  return `Hello! I am **Cook Out AI Assistant**. Ask me about any of our **140 menu items**, **40+ milkshakes**, calories, prices, or let me **build a Cook Out Tray** for you!\n\n• [Browse Full Menu](/menu/)\n• [Open Tray Calculator](/tools/tray-builder/)\n• [Explore 40+ Shakes](/shakes/)`;
 }
 
 export async function GET() {
-  return jsonResponse({
-    ok: true,
-    service: "cook-out-ai-concierge",
-    streaming: true,
-    models: [
-      "@cf/openai/gpt-oss-20b",
-      "@cf/google/gemma-3-12b-it",
-      "@cf/zai-org/glm-4.7-flash",
-    ],
-  });
+  return jsonResponse({ ok: true, service: "cook-out-ai-assistant", streaming: true });
 }
 
 export async function POST(request: Request) {
@@ -223,14 +224,14 @@ export async function POST(request: Request) {
         return jsonResponse(limited.body, 429);
       }
     } catch {
-      // Fail open if rate limit table unavailable locally
+      // Fail open locally
     }
 
     const body = (await request.json().catch(() => ({}))) as {
       messages?: Message[];
       language?: string;
     };
-    const messages = Array.isArray(body.messages) ? body.messages.slice(-10) : [];
+    const messages = Array.isArray(body.messages) ? body.messages.slice(-8) : [];
     const last = String(messages[messages.length - 1]?.content ?? "").trim().slice(0, 2500);
     const langCode = String(body.language || "auto");
     const langInstruction = getAiLanguageName(langCode);
@@ -262,58 +263,51 @@ export async function POST(request: Request) {
       });
     }
 
+    // Only query extra D1 tables if user specifically asks about prices/locations/hours/nutrition (keeps latency near zero!)
+    const ql = last.toLowerCase();
     let d1Section = "";
     try {
-      const [dbMenu, dbNutrition, dbPrices, dbLocations, dbHours] = await Promise.all([
-        listMenuItems(env),
-        listNutrition(env),
-        listVerifiedPrices(env),
-        listLocations(env),
-        listLocationHours(env),
-      ]);
-      const nutSummary = dbNutrition
-        .slice(0, 40)
-        .map((n) => `${n.name} (${n.calories ?? "?"}cal, ${n.protein_g ?? "?"}gP, ${n.sodium_mg ?? "?"}mgNa) [/menu/${n.slug}]`)
-        .join("; ");
-      const priceSummary = dbPrices.length
-        ? dbPrices.slice(0, 20).map((p) => `${p.item_name}: $${p.amount} (${p.location_city || ""}, ${p.location_state || ""})`).join("; ")
-        : "No verified store-specific prices recorded in D1 yet; note that prices vary by store and link /menu/prices/.";
-      const locSummary = dbLocations.length
-        ? dbLocations.slice(0, 15).map((l) => `${l.city}, ${l.state_code || l.state_name}: ${l.address}`).join("; ")
-        : `No verified store addresses in D1 yet (Cook Out operates in NC, SC, VA, GA, TN, AL, KY, WV, MD, MS). Link /locations/ (${dbHours.length} hours rows).`;
-      d1Section = `Active D1 items: ${dbMenu.length}. Verified Nutrition: ${nutSummary}. Verified Prices: ${priceSummary}. Locations: ${locSummary}.`;
+      if (ql.includes("price") || ql.includes("cost") || ql.includes("location") || ql.includes("hour") || ql.includes("open") || ql.includes("close")) {
+        const [dbPrices, dbLocations, dbHours] = await Promise.all([
+          listVerifiedPrices(env),
+          listLocations(env),
+          listLocationHours(env),
+        ]);
+        const priceSummary = dbPrices.length
+          ? dbPrices.slice(0, 12).map((p) => `${p.item_name}: $${p.amount} (${p.location_city || ""})`).join("; ")
+          : "No verified store-specific prices in D1 yet; prices vary by store, link /menu/prices/.";
+        const locSummary = dbLocations.length
+          ? dbLocations.slice(0, 10).map((l) => `${l.city}, ${l.state_code || l.state_name}`).join("; ")
+          : `Cook Out operates in NC, SC, VA, GA, TN, AL, KY, WV, MD, MS (${dbHours.length} hours rows). Link /locations/ and /hours/.`;
+        d1Section = `Verified Prices: ${priceSummary} Locations: ${locSummary}`;
+      } else if (ql.includes("calor") || ql.includes("protein") || ql.includes("sodium") || ql.includes("nutrition")) {
+        const dbNutrition = await listNutrition(env);
+        d1Section = "Verified D1 Nutrition sample: " + dbNutrition.slice(0, 12).map((n) => `${n.name} (${n.calories}cal, ${n.protein_g}gP)`).join("; ");
+      }
     } catch {
       d1Section = "";
     }
 
     const trayPromptContext = automatedTray
-      ? `\nBACKEND AUTOMATED TRAY ALREADY COMPUTED AND DISPLAYED TO USER:\nMain: ${automatedTray.main.name} (${automatedTray.main.nutrition?.calories} cal), Side 1: ${automatedTray.side1.name} (${automatedTray.side1.nutrition?.calories} cal), Side 2: ${automatedTray.side2.name} (${automatedTray.side2.nutrition?.calories} cal), Drink: ${automatedTray.drink.name} (${automatedTray.drink.nutrition?.calories} cal). EXACT TOTALS: ${automatedTray.calories} cal, ${automatedTray.protein_g}g protein, ${automatedTray.sodium_mg}mg sodium. Explain why this tray fits their goal, mention swap options, and do NOT invent different totals.`
+      ? `\nVERIFIED TRAY ALREADY SHOWN TO USER:\nMain: ${automatedTray.main.name}, Side 1: ${automatedTray.side1.name}, Side 2: ${automatedTray.side2.name}, Drink: ${automatedTray.drink.name}. Totals: ${automatedTray.calories} cal, ${automatedTray.protein_g}g protein, ${automatedTray.sodium_mg}mg sodium. Explain why this tray fits their goal cleanly and suggest swap options.`
       : "";
 
-    const catalogLines = menuItems
-      .map((m) => {
-        const cal = m.nutrition ? `${m.nutrition.calories}cal/${m.nutrition.protein_g}gP/${m.nutrition.sodium_mg}mgNa` : "";
-        return `${m.name} [${m.category}] (${cal}) -> /menu/${m.slug}`;
-      })
-      .join("\n");
+    const relevantItems = selectRelevantCatalog(last);
 
-    const systemPrompt = `You are Cook Out AI — an elite, hyper-capable, deeply trustworthy conversational concierge for an independent Cook Out Menu Platform.
+    const systemPrompt = `You are Cook Out AI Assistant — a fast, authoritative, friendly concierge for an independent Cook Out Menu Platform.
 
-LANGUAGE RULE:
-Respond in: ${langInstruction}. Keep exact Cook Out menu item names and internal Markdown links intact.
+LANGUAGE: Respond fluently in ${langInstruction}. Keep item names and Markdown links accurate.
 
-BEHAVIOR & INTELLIGENCE RULES:
-1. MOOD & DISCOVERY CONCIERGE: If a user says they don't know what to eat, engage warmly like a top dining concierge! Ask 2–3 quick questions about their mood, craving (charbroiled beef, spicy chicken, Carolina BBQ, or sweet shake), hunger level, or calorie/protein goal, and offer 2 immediate tailored ideas with clickable links.
-2. TRUST & ACCURACY: Never claim official affiliation with Cook Out. Never fabricate unverified store addresses, exact local prices when missing, or allergen safety guarantees. Distinguish verified D1 records from benchmark ranges.
-3. CLICKABLE LINKS: Always format clickable Markdown links for mentioned items and pages: [Big Double Burger](/menu/big-double), [Tray Calculator](/tools/tray-builder/), [40+ Shakes](/shakes/), [Shake Mixer](/tools/shake-mixer/), [Nutrition Table](/nutrition/), [Prices](/menu/prices/), [Locations](/locations/), [Hours](/hours/), [Ordering Guide](/guides/how-to-order/), [Blog & Guides](/blog/).
-4. VOICE-READY CLARITY: Write clean, engaging, authoritative prose with structured bullet points and crisp headings.
+RULES:
+1. Be fast, direct, helpful, and conversational. Give the answer first, then options and clickable links.
+2. If user is unsure what to eat, act like a warm dining concierge: ask 2 quick mood/craving questions and give 2 tailored ideas with links.
+3. Always use clickable Markdown links: [Big Double Burger](/menu/big-double), [Tray Calculator](/tools/tray-builder/), [40+ Shakes](/shakes/), [Nutrition](/nutrition/), [Prices](/menu/prices/), [Locations](/locations/), [Hours](/hours/), [Blog](/blog/).
+4. Never claim official Cook Out affiliation or invent unverified store addresses/allergen guarantees.
 ${trayPromptContext}
-
-LIVE DATABASE CONTEXT:
 ${d1Section}
 
-COMPLETE MENU CATALOG (${menuItems.length} items):
-${catalogLines}`;
+RELEVANT MENU ITEMS:
+${relevantItems}`;
 
     const aiMessages = [
       { role: "system", content: systemPrompt },
@@ -323,11 +317,11 @@ ${catalogLines}`;
       })),
     ];
 
-    // Frontier Model Priority: OpenAI GPT-OSS-20B -> Google Gemma 3 12B (140+ langs) -> GLM-4.7-Flash (100+ langs)
+    // Fast Frontier Models FIRST (zero hidden reasoning delay = 1-3s streaming!)
     const models = [
-      "@cf/openai/gpt-oss-20b",
-      "@cf/google/gemma-3-12b-it",
       "@cf/zai-org/glm-4.7-flash",
+      "@cf/google/gemma-3-12b-it",
+      "@cf/meta/llama-3.1-8b-instruct-fast",
     ];
 
     for (const model of models) {
@@ -335,7 +329,7 @@ ${catalogLines}`;
         const stream = await ai.run(model, {
           messages: aiMessages,
           stream: true,
-          max_tokens: 900,
+          max_tokens: 550,
           temperature: 0.35,
         });
         if (stream instanceof ReadableStream) {
@@ -347,7 +341,7 @@ ${catalogLines}`;
           });
         }
       } catch {
-        // Fail over smoothly to next model
+        // Fail over fast
       }
     }
 
@@ -360,4 +354,3 @@ ${catalogLines}`;
     });
   }
 }
-

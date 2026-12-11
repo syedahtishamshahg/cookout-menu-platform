@@ -656,3 +656,121 @@ html.dark .card,.dark [class*="card"]{background:#1a1816;border-color:#3a342f}
   .adm-split-2,.adm-logo-row,.adm-nav-edit-row{grid-template-columns:1fr}
   .adm-logo-box{width:100%;height:110px}
 }
+
+/* ============================================================================
+   FIX 1: PUBLIC HOMEPAGE DARK MODE CONTRAST (Headings & Trust Strip Visible!)
+   ============================================================================ */
+html.dark .new-home .index-statement{background:#11100f!important}
+html.dark .new-home .index-discovery{background:#151311!important}
+html.dark .new-home .index-menu{background:#11100f!important}
+html.dark .new-home .index-statement h2,
+html.dark .new-home .index-discovery h2,
+html.dark .new-home .index-menu h2,
+html.dark .new-home .ai-feature h2,
+html.dark .new-home .index-statement h2 *,
+html.dark .new-home .index-discovery h2 *,
+html.dark .new-home .index-menu h2 *{color:#f6f1eb!important}
+html.dark .new-home .index-statement h2 em,
+html.dark .new-home .index-discovery h2 em,
+html.dark .new-home .ai-feature h2 em{color:var(--orange,#f05a28)!important}
+html.dark .new-home .index-label{color:#a89f96!important}
+html.dark .new-home .index-trust{background:#181512!important;border-top:1px solid #302b27;border-bottom:1px solid #302b27}
+html.dark .new-home .trust-strip>div{border-color:#302b27!important}
+html.dark .new-home .trust-strip strong{color:#ffffff!important}
+html.dark .new-home .trust-strip small{color:#cfc6bd!important}
+html.dark .new-home .trust-strip span{color:#ff855b!important}
+
+/* ============================================================================
+   FIX 2: ADMIN STUDIO FULL LIGHT & DARK MODE + TWO-TONE EDITORIAL HEADINGS
+   ============================================================================ */
+html:not(.dark) .adm-shell{
+  --adm-bg:#f6f4f0;
+  --adm-panel:#ffffff;
+  --adm-elevated:#efebe4;
+  --adm-input:#ffffff;
+  --adm-border:rgba(17,16,14,.1);
+  --adm-border-strong:rgba(17,16,14,.18);
+  --adm-text:#141210;
+  --adm-muted:#5c554e;
+  --adm-subtle:#7c746c;
+  --adm-accent:#d9412b;
+  --adm-accent-hover:#b8311d;
+}
+html:not(.dark) .adm-topbar{background:rgba(246,244,240,.92)!important}
+html:not(.dark) .admin-auth-page{background:#f6f4f0;color:#141210}
+html:not(.dark) .admin-auth-card{background:#ffffff;border-color:rgba(17,16,14,.12)}
+html:not(.dark) .admin-auth-card p{color:#5c554e}
+html:not(.dark) .admin-auth-card input{background:#ffffff!important;color:#141210!important;border-color:rgba(17,16,14,.2)!important}
+html:not(.dark) .adm-btn-danger{color:#b91c1c}
+html:not(.dark) .studio-subpage .admin-notice{color:#065f46;background:rgba(16,185,129,.12)}
+html:not(.dark) .studio-subpage .admin-error{color:#991b1b;background:rgba(224,79,45,.12)}
+html:not(.dark) .adm-callout-good strong{color:#047857}
+html:not(.dark) .adm-callout-warn strong{color:#b45309}
+html:not(.dark) .adm-ai-output{color:#141210!important}
+.adm-topbar-right{padding-right:48px}
+.adm-page-header h1 em,.studio-subpage h1 em{font-style:normal;color:var(--adm-accent)}
+
+/* ============================================================================
+   FIX 3: SLEEK CHATGPT/CLAUDE-STYLE AI COMPOSER, DICTATION, VOICE & TRAY CARD
+   ============================================================================ */
+.ai-panel-v2{border-radius:20px!important;border:1px solid var(--line)!important}
+.ai-lang-bar{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:10px 14px!important}
+.ai-lang-select{border:1px solid var(--line)!important;background:var(--card,#fff)!important;color:var(--ink)!important;font-weight:600}
+.ai-composer-wrap{padding:10px 12px 6px;background:var(--card,#fff);border-top:1px solid var(--line)}
+.ai-composer{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 6px 6px 14px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:var(--paper,#fbf8f4);
+  transition:border-color .15s,box-shadow .15s;
+}
+.ai-composer:focus-within{border-color:#d9412b;box-shadow:0 0 0 3px rgba(217,65,43,.12)}
+.ai-composer input{flex:1;min-width:0;border:0!important;background:transparent!important;outline:0;font-size:13.5px;color:var(--ink);padding:6px 2px}
+.ai-composer-tools{display:flex;align-items:center;gap:5px;flex:none}
+.ai-tool-btn{
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--muted);
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  transition:background .14s,color .14s;
+}
+.ai-tool-btn:hover{background:rgba(128,128,128,.12);color:var(--ink)}
+.ai-tool-btn.is-listening{background:#d9412b;color:#fff;box-shadow:0 0 0 4px rgba(217,65,43,.2)}
+.ai-voice-orb-btn{background:rgba(217,65,43,.09);color:#d9412b}
+.ai-voice-orb-btn:hover{background:rgba(217,65,43,.18);color:#d9412b}
+.ai-voice-orb-btn.is-speaking{background:#171513;color:#fff;box-shadow:0 0 0 4px rgba(217,65,43,.25)}
+.ai-send-btn{
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  border:0;
+  background:var(--ink);
+  color:var(--paper);
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  transition:opacity .14s,transform .12s;
+}
+.ai-send-btn:disabled{opacity:.35;cursor:not-allowed}
+.ai-inline-link{color:#d9412b;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.ai-msg-actions{margin-top:8px;display:flex;gap:8px}
+.ai-listen-btn{border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;cursor:pointer}
+.ai-tray-card{padding:12px;border-radius:12px;background:var(--paper,#fffaf5);border:1px solid var(--line);margin-bottom:8px;display:grid;gap:8px}
+.ai-tray-head{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.ai-tray-head span{font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#d9412b;font-size:11px}
+.ai-tray-rows{display:grid;gap:5px;font-size:12px}
+.ai-tray-row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.ai-tray-row em{font-style:normal;opacity:.72;font-weight:600}
+.ai-tray-foot{display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding-top:2px}
+html.dark .ai-composer-wrap{background:#171513;border-color:#3a342f}
+html.dark .ai-composer{background:#211e1b;border-color:#403832}
+html.dark .ai-tray-card{background:#151311;border-color:#3a342f}
+html.dark .ai-send-btn{background:#f2ece5;color:#171513}

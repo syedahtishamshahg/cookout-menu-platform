@@ -27,7 +27,7 @@ type TrayCardPayload = {
 };
 
 const STARTERS = [
-  "I don't know what to eat today — ask my mood!",
+  "I don't know what to eat today — help me pick!",
   "Auto-build a high-protein Cook Out tray",
   "Build a tray with Big Double, Cajun fries & Hushpuppies",
   "Top Cook Out milkshake flavors & mixes",
@@ -35,12 +35,14 @@ const STARTERS = [
 
 interface SpeechRecResult {
   transcript: string;
+  isFinal?: boolean;
 }
 interface SpeechRecEvent {
-  results: ArrayLike<ArrayLike<SpeechRecResult>>;
+  results: ArrayLike<ArrayLike<SpeechRecResult> & { isFinal?: boolean }>;
 }
 interface BrowserSpeechRecognition {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((event: SpeechRecEvent) => void) | null;
@@ -78,22 +80,13 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       const href = linkMatch[2];
       if (href.startsWith("/")) {
         return (
-          <Link
-            key={idx}
-            href={href}
-            style={{
-              color: "#d9412b",
-              fontWeight: 700,
-              textDecoration: "underline",
-              textUnderlineOffset: "3px",
-            }}
-          >
+          <Link key={idx} href={href} className="ai-inline-link">
             {label}
           </Link>
         );
       }
       return (
-        <a key={idx} href={href} target="_blank" rel="noreferrer" style={{ color: "#d9412b", fontWeight: 700, textDecoration: "underline" }}>
+        <a key={idx} href={href} target="_blank" rel="noreferrer" className="ai-inline-link">
           {label}
         </a>
       );
@@ -115,40 +108,28 @@ function TrayVisualCard({ payload }: { payload: TrayCardPayload }) {
   ];
 
   return (
-    <div
-      style={{
-        padding: 12,
-        borderRadius: 12,
-        background: "var(--paper, #fffaf5)",
-        border: "1px solid var(--line, #e9dfd5)",
-        marginBottom: 8,
-        display: "grid",
-        gap: 8,
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <strong style={{ fontSize: 12, letterSpacing: ".04em", textTransform: "uppercase", color: "#d9412b" }}>
-          Automated Tray Summary
-        </strong>
-        <span style={{ fontSize: 11, fontWeight: 700 }}>{payload.calories} cal</span>
+    <div className="ai-tray-card">
+      <div className="ai-tray-head">
+        <span>Automated Cook Out Tray</span>
+        <strong>{payload.calories} cal</strong>
       </div>
-      <div style={{ display: "grid", gap: 5, fontSize: 12 }}>
+      <div className="ai-tray-rows">
         {rows.map((r) => (
-          <div key={r.role} style={{ display: "flex", justifyContent: "space-between", gap: 8, borderBottom: "1px solid rgba(128,128,128,.12)", paddingBottom: 4 }}>
+          <div key={r.role} className="ai-tray-row">
             <span>
-              <strong style={{ opacity: 0.7 }}>{r.role}:</strong>{" "}
-              <Link href={`/menu/${r.part.slug}`} style={{ color: "#d9412b", fontWeight: 700, textDecoration: "underline" }}>
+              <em>{r.role}:</em>{" "}
+              <Link href={`/menu/${r.part.slug}`} className="ai-inline-link">
                 {r.part.name}
               </Link>
             </span>
-            <span style={{ opacity: 0.75, whiteSpace: "nowrap" }}>{r.part.cal} cal</span>
+            <small>{r.part.cal} cal</small>
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, paddingTop: 2 }}>
+      <div className="ai-tray-foot">
         <span>{payload.protein_g}g Protein</span>
         <span>{payload.sodium_mg}mg Sodium</span>
-        <Link href="/tools/tray-builder/" style={{ color: "#d9412b" }}>Customize →</Link>
+        <Link href="/tools/tray-builder/" className="ai-inline-link">Customize →</Link>
       </div>
     </div>
   );
@@ -194,13 +175,12 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
     {
       role: "assistant",
       content:
-        "Hi! I am **Cook Out AI** — powered by OpenAI & Google edge streaming, voice chat, and automated Tray building across our **140 menu items** in **140+ world languages**. Ask me what to eat, build a tray, or speak in your own language!",
+        "Hello! I am your **Cook Out AI Assistant**. Ask me anything about our **140 menu items**, **40+ milkshakes**, nutrition, or let me build your **Cook Out Tray** in seconds. You can type, dictate with the mic, or start a live voice conversation in 140+ languages!",
     },
   ]);
   const [input, setInput] = useState("");
   const [language, setLanguage] = useState("auto");
-  const [voiceMode, setVoiceMode] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [activeVoiceMode, setActiveVoiceMode] = useState<"none" | "dictate" | "voicechat">("none");
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -217,7 +197,7 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
     setSpeakingIdx(null);
   }
 
-  function speakText(text: string, idx: number) {
+  function speakText(text: string, idx: number, autoListenNext = false) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     stopSpeaking();
     const clean = stripForSpeech(text);
@@ -226,14 +206,19 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
     const utter = new SpeechSynthesisUtterance(clean);
     const selected = AI_LANGUAGES.find((l) => l.code === language);
     utter.lang = selected ? selected.speechLang : "en-US";
-    utter.rate = 1.02;
-    utter.onend = () => setSpeakingIdx(null);
+    utter.rate = 1.03;
+    utter.onend = () => {
+      setSpeakingIdx(null);
+      if (autoListenNext) {
+        startRecognition("voicechat");
+      }
+    };
     utter.onerror = () => setSpeakingIdx(null);
     setSpeakingIdx(idx);
     window.speechSynthesis.speak(utter);
   }
 
-  async function send(text = input) {
+  async function send(text = input, fromVoiceChat = false) {
     const question = text.trim();
     if (!question || busy) return;
 
@@ -252,7 +237,7 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-10), language }),
+        body: JSON.stringify({ messages: history.slice(-8), language }),
       });
 
       if (!response.ok || !response.body) {
@@ -318,8 +303,8 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
       }
 
       const finalSpoken = accumulated;
-      if (voiceMode) {
-        speakText(finalSpoken, assistantIndex);
+      if (fromVoiceChat) {
+        speakText(finalSpoken, assistantIndex, false);
       }
     } catch {
       const fallbackText =
@@ -327,16 +312,16 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
       setMessages((curr) =>
         curr.map((m, i) => (i === assistantIndex ? { ...m, content: fallbackText } : m))
       );
-      if (voiceMode) speakText(fallbackText, assistantIndex);
+      if (fromVoiceChat) speakText(fallbackText, assistantIndex, false);
     } finally {
       setBusy(false);
     }
   }
 
-  function toggleMic() {
-    if (listening && recRef.current) {
+  function startRecognition(mode: "dictate" | "voicechat") {
+    if (activeVoiceMode !== "none" && recRef.current) {
       recRef.current.stop();
-      setListening(false);
+      setActiveVoiceMode("none");
       return;
     }
 
@@ -346,7 +331,7 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
         ...curr,
         {
           role: "assistant",
-          content: "Voice microphone input requires Chrome, Edge, or Safari with microphone permission enabled.",
+          content: "Voice microphone requires Chrome, Edge, or Safari with microphone access allowed.",
         },
       ]);
       return;
@@ -356,37 +341,53 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
     const rec = new Ctor();
     const selected = AI_LANGUAGES.find((l) => l.code === language);
     rec.lang = selected ? selected.speechLang : "en-US";
+    rec.continuous = false;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
-    let finalTranscript = "";
+    const initialInput = mode === "dictate" && input.trim() ? input.trim() + " " : "";
+    let latestTranscript = "";
+
     rec.onresult = (event: SpeechRecEvent) => {
-      let text = "";
+      let spoken = "";
       for (let i = 0; i < event.results.length; i++) {
-        text += event.results[i][0].transcript;
+        spoken += event.results[i][0].transcript;
       }
-      finalTranscript = text;
-      setInput(text);
+      latestTranscript = spoken.trim();
+      setInput(initialInput + latestTranscript);
     };
-    rec.onerror = () => setListening(false);
+
+    rec.onerror = () => {
+      setActiveVoiceMode("none");
+    };
+
     rec.onend = () => {
-      setListening(false);
-      if (voiceMode && finalTranscript.trim()) {
-        void send(finalTranscript.trim());
+      const wasVoiceChat = mode === "voicechat";
+      setActiveVoiceMode("none");
+      if (wasVoiceChat && latestTranscript) {
+        void send(latestTranscript, true);
       }
     };
 
     recRef.current = rec;
-    setListening(true);
+    setActiveVoiceMode(mode);
     rec.start();
   }
 
   function clearChat() {
     stopSpeaking();
+    if (recRef.current) {
+      try {
+        recRef.current.stop();
+      } catch {
+        // ignore
+      }
+    }
+    setActiveVoiceMode("none");
     setMessages([
       {
         role: "assistant",
-        content: "Chat cleared. Ask me what to eat, build a tray, or pick any of 140+ languages!",
+        content: "Chat cleared. Ask me what to eat, build a tray, or choose from 140+ world languages!",
       },
     ]);
   }
@@ -394,50 +395,31 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
   return (
     <>
       {open && (
-        <aside className={"ai-panel " + (embedded ? "ai-panel-embedded" : "")} aria-label="Cook Out Assistant">
+        <aside className={"ai-panel ai-panel-v2 " + (embedded ? "ai-panel-embedded" : "")} aria-label="Cook Out AI Assistant">
           <div className="ai-panel-head">
             <div className="ai-brand">
               <span className="ai-orb">✦</span>
               <div>
-                <strong>Cook Out AI</strong>
-                <small><span className="ai-status-dot" /> OpenAI &amp; Google Edge · 140+ Langs</small>
+                <strong>Cook Out AI Assistant</strong>
+                <small><span className="ai-status-dot" /> Fast Guide · 140+ Languages</small>
               </div>
             </div>
             <div className="ai-head-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  if (voiceMode) stopSpeaking();
-                  setVoiceMode((v) => !v);
-                }}
-                title={voiceMode ? "Voice Chat Mode ON" : "Enable Two-Way Voice Chat"}
-                aria-label="Toggle Voice Mode"
-                style={{
-                  width: "auto",
-                  padding: "0 9px",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  background: voiceMode ? "#d9412b" : undefined,
-                  color: voiceMode ? "#fff" : undefined,
-                }}
-              >
-                {voiceMode ? "🔊 Voice ON" : "🔇 Voice"}
-              </button>
-              <button type="button" onClick={clearChat} aria-label="Clear chat" title="Clear chat">↻</button>
+              <button type="button" onClick={clearChat} aria-label="Clear chat" title="New Chat / Reset">↻</button>
               {!embedded && <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant">×</button>}
             </div>
           </div>
 
-          <div className="ai-chat-intro" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+          <div className="ai-chat-intro ai-lang-bar">
             <div>
-              <strong>Concierge &amp; Tray Automation</strong>
-              <span>140 items · voice chat · global languages</span>
+              <strong>Menu, Trays &amp; Nutrition</strong>
+              <span>Type, dictate, or use voice chat</span>
             </div>
             <select
               aria-label="Select AI language"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              style={{ padding: "5px 9px", fontSize: 11, borderRadius: 8, width: "auto", maxWidth: 185 }}
+              className="ai-lang-select"
             >
               {AI_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>{l.label}</option>
@@ -453,25 +435,16 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
                   {message.content ? (
                     <FormattedMessage content={message.content} />
                   ) : (
-                    <div className="ai-typing"><i /><i /><i /><span>Streaming…</span></div>
+                    <div className="ai-typing"><i /><i /><i /><span>Thinking…</span></div>
                   )}
                   {message.role === "assistant" && message.content && (
-                    <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
+                    <div className="ai-msg-actions">
                       <button
                         type="button"
-                        onClick={() => (speakingIdx === index ? stopSpeaking() : speakText(message.content, index))}
-                        style={{
-                          border: "1px solid var(--line)",
-                          background: "transparent",
-                          color: "var(--muted)",
-                          fontSize: 10,
-                          fontWeight: 700,
-                          padding: "3px 8px",
-                          borderRadius: 6,
-                          cursor: "pointer",
-                        }}
+                        onClick={() => (speakingIdx === index ? stopSpeaking() : speakText(message.content, index, false))}
+                        className="ai-listen-btn"
                       >
-                        {speakingIdx === index ? "⏹ Stop Audio" : "🔊 Listen"}
+                        {speakingIdx === index ? "⏹ Stop" : "🔊 Listen"}
                       </button>
                     </div>
                   )}
@@ -483,55 +456,94 @@ export default function AIAssistant({ embedded = false }: { embedded?: boolean }
 
           {messages.length === 1 && (
             <div className="ai-starters">
-              <div className="ai-starters-label">Try Asking or Auto-Building</div>
+              <div className="ai-starters-label">Suggested Prompts</div>
               <div className="ai-starters-row">
                 {STARTERS.map((starter) => (
-                  <button type="button" key={starter} onClick={() => void send(starter)}>{starter}</button>
+                  <button type="button" key={starter} onClick={() => void send(starter, false)}>{starter}</button>
                 ))}
               </div>
             </div>
           )}
 
-          <form
-            className="ai-input"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send();
-            }}
-          >
-            <button
-              type="button"
-              onClick={toggleMic}
-              aria-label={listening ? "Stop voice input" : "Start voice dictation"}
-              title={listening ? "Listening… Click to stop" : "Speak with microphone"}
-              style={{
-                background: listening ? "#d9412b" : "#f2ebe5",
-                color: listening ? "#fff" : "#171513",
-                width: 42,
+          <div className="ai-composer-wrap">
+            <form
+              className="ai-composer"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void send(input, false);
               }}
             >
-              {listening ? "●" : "🎙"}
-            </button>
-            <input
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder={listening ? "Listening… speak now" : "Ask, build a tray, or speak…"}
-              aria-label="Ask Cook Out Assistant"
-              disabled={busy}
-            />
-            <button type="submit" disabled={busy || !input.trim()} aria-label="Send question">↑</button>
-          </form>
+              <input
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                placeholder={
+                  activeVoiceMode === "dictate"
+                    ? "Listening to dictate…"
+                    : activeVoiceMode === "voicechat"
+                    ? "Voice chat active — speak now…"
+                    : "Message Cook Out AI Assistant…"
+                }
+                aria-label="Message Cook Out AI Assistant"
+                disabled={busy}
+              />
+
+              <div className="ai-composer-tools">
+                <button
+                  type="button"
+                  onClick={() => startRecognition("dictate")}
+                  className={"ai-tool-btn " + (activeVoiceMode === "dictate" ? "is-listening" : "")}
+                  title="Dictate (Speak to type)"
+                  aria-label="Dictate with microphone"
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => startRecognition("voicechat")}
+                  className={"ai-tool-btn ai-voice-orb-btn " + (activeVoiceMode === "voicechat" ? "is-speaking" : "")}
+                  title="Voice Chat (Speak & hear AI reply)"
+                  aria-label="Start two-way voice chat"
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="4" y1="10" x2="4" y2="14" />
+                    <line x1="8" y1="7" x2="8" y2="17" />
+                    <line x1="12" y1="4" x2="12" y2="20" />
+                    <line x1="16" y1="7" x2="16" y2="17" />
+                    <line x1="20" y1="10" x2="20" y2="14" />
+                  </svg>
+                </button>
+
+                <button
+                  type="submit"
+                  className="ai-send-btn"
+                  disabled={busy || !input.trim()}
+                  aria-label="Send message"
+                  title="Send message"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="12" y1="19" x2="12" y2="5" />
+                    <polyline points="5 12 12 5 19 12" />
+                  </svg>
+                </button>
+              </div>
+            </form>
+          </div>
 
           <div className="ai-disclaimer">
-            Independent &amp; unofficial · OpenAI/Google Edge AI · Verify local store prices
+            Independent &amp; unofficial · Cook Out AI Assistant · Verify local store prices
           </div>
         </aside>
       )}
 
       {!embedded && (
-        <button type="button" className={"ai-launcher " + (open ? "active" : "")} onClick={() => setOpen((value) => !value)} aria-label="Open Cook Out Assistant">
+        <button type="button" className={"ai-launcher " + (open ? "active" : "")} onClick={() => setOpen((value) => !value)} aria-label="Open Cook Out AI Assistant">
           <span className="ai-launcher-icon">✦</span>
-          <span><b>Ask AI · Voice</b><small>OpenAI &amp; Google Edge AI</small></span>
+          <span><b>Cook Out AI Assistant</b><small>Menu, Trays &amp; Guide</small></span>
         </button>
       )}
     </>

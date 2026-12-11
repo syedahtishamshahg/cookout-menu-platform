@@ -56,8 +56,7 @@ export default async function Home() {
   const themeVars = {
     "--red": s.primary_color,
     "--orange": s.primary_color,
-    "--ink": s.secondary_color,
-    "--paper": s.background_color,
+    
   } as CSSProperties;
 
   return (
@@ -303,4 +302,5 @@ export default async function Home() {
     </div>
   );
 }
+
 

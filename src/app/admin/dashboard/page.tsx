@@ -127,7 +127,7 @@ export default async function Dashboard() {
       <div className="adm-page-header">
         <div>
           <span className="adm-kicker">Workspace Overview</span>
-          <h1>Control Center</h1>
+          <h1>Control <em>Center.</em></h1>
           <p className="adm-subtitle">
             Signed in as <code>{admin.email}</code>. Manage catalog data, custom pages, search visibility, and revenue controls.
           </p>
@@ -197,3 +197,4 @@ export default async function Dashboard() {
     </div>
   );
 }
+
