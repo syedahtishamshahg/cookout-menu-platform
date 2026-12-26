@@ -21,6 +21,13 @@ type Snapshot = {
   settings: Record<string, string>;
 };
 
+type GrowthResponse = {
+  ok?: boolean;
+  siteUrl?: string;
+  snapshot?: Snapshot;
+  error?: string;
+};
+
 type Umbrella = "SEO" | "AI_UX" | "MARKETING";
 
 export default function GrowthCommandCenter() {
@@ -48,8 +55,8 @@ export default function GrowthCommandCenter() {
   useEffect(() => {
     let active = true;
     fetch("/api/admin/growth")
-      .then((r) => r.json())
-      .then((d: { ok?: boolean; siteUrl?: string; snapshot?: Snapshot; error?: string }) => {
+      .then((r) => r.json() as Promise<GrowthResponse>)
+      .then((d) => {
         if (!active) return;
         if (!d.ok || !d.snapshot) throw new Error(d.error || "Unable to load audit");
         setSnapshot(d.snapshot);

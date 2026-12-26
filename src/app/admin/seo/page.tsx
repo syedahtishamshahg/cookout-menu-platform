@@ -18,8 +18,8 @@ export default function SeoCommandStudio() {
 
   useEffect(() => {
     fetch("/api/admin/settings")
-      .then((r) => r.json())
-      .then((d: { ok?: boolean; settings?: Record<string, string> }) => {
+      .then((r) => r.json() as Promise<{ ok?: boolean; settings?: Record<string, string> }>)
+      .then((d) => {
         if (d.settings) {
           setForm((prev) => ({ ...prev, ...d.settings }));
         }

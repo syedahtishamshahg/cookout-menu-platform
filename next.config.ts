@@ -1,7 +1,10 @@
 ﻿import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-initOpenNextCloudflareForDev();
+// Only the local dev server needs Wrangler's remote bindings proxy.
+if (process.env.NODE_ENV === "development") {
+  initOpenNextCloudflareForDev();
+}
 
 const isProd = process.env.NODE_ENV === "production";
 

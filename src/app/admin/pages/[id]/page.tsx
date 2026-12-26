@@ -23,6 +23,14 @@ type PageInfo = {
   layout_type: string;
 };
 
+type SectionsResponse = {
+  ok?: boolean;
+  page?: PageInfo;
+  sections?: SectionItem[];
+  seo?: Record<string, string | null>;
+  error?: string;
+};
+
 const SECTION_TYPES = ["Hero", "MenuGrid", "AccordionFAQ", "RichText", "TrustStrip", "CallToAction"];
 
 export default function PageBuilderEditor() {
@@ -45,12 +53,7 @@ export default function PageBuilderEditor() {
 
   async function reloadSections() {
     const res = await fetch(`/api/admin/cms/sections?pageId=${encodeURIComponent(pageId)}`);
-    const d = (await res.json()) as {
-      ok?: boolean;
-      page?: PageInfo;
-      sections?: SectionItem[];
-      seo?: Record<string, string | null>;
-    };
+    const d = (await res.json()) as SectionsResponse;
     if (d.ok) {
       setPage(d.page || null);
       setSections(d.sections || []);
@@ -61,8 +64,8 @@ export default function PageBuilderEditor() {
     if (!pageId) return;
     let active = true;
     fetch(`/api/admin/cms/sections?pageId=${encodeURIComponent(pageId)}`)
-      .then((r) => r.json())
-      .then((d: { ok?: boolean; page?: PageInfo; sections?: SectionItem[]; seo?: Record<string, string | null>; error?: string }) => {
+      .then((r) => r.json() as Promise<SectionsResponse>)
+      .then((d) => {
         if (!active) return;
         if (!d.ok) throw new Error(d.error || "Unable to load page");
         setPage(d.page || null);

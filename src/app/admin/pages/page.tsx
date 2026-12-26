@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { CmsPage } from "@/types/cms";
 
 type PageWithCount = CmsPage & { sections_count: number };
+type PagesResponse = { ok?: boolean; pages?: PageWithCount[] };
 
 export default function PagesStudio() {
   const [pages, setPages] = useState<PageWithCount[]>([]);
@@ -17,8 +18,8 @@ export default function PagesStudio() {
   function loadPages() {
     setLoading(true);
     fetch("/api/admin/cms/pages")
-      .then((r) => r.json())
-      .then((d: { ok?: boolean; pages?: PageWithCount[] }) => {
+      .then((r) => r.json() as Promise<PagesResponse>)
+      .then((d) => {
         if (d.pages) setPages(d.pages);
       })
       .catch(() => {})
@@ -28,8 +29,8 @@ export default function PagesStudio() {
   useEffect(() => {
     let active = true;
     fetch("/api/admin/cms/pages")
-      .then((r) => r.json())
-      .then((d: { ok?: boolean; pages?: PageWithCount[] }) => {
+      .then((r) => r.json() as Promise<PagesResponse>)
+      .then((d) => {
         if (active && d.pages) setPages(d.pages);
       })
       .catch(() => {})
