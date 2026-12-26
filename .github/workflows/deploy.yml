@@ -1,18 +1,10 @@
 name: Deploy to Cloudflare
 
-# Deploys the Worker from a Linux runner, which avoids the OpenNext-on-Windows
-# temp-file failure ("Access is denied" while compiling open-next.config).
-#
-# Required repository secrets:
-#   CLOUDFLARE_API_TOKEN  - token with "Edit Cloudflare Workers" permission
-#   CLOUDFLARE_ACCOUNT_ID - your Cloudflare account id
-#
-# Until those exist this workflow succeeds as a no-op with a warning, so it is
-# safe to merge. D1 migrations are intentionally NOT run here: apply them once
-# from your machine with
-#   npx wrangler d1 migrations apply cookout-menu --remote
-
+# PRs validate a local Worker bundle. Only main may deploy to production.
+# D1 migrations remain a separate, manual operation.
 on:
+  pull_request:
+    branches: ["main"]
   push:
     branches: ["main"]
   workflow_dispatch:
@@ -21,16 +13,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-main
+  group: cloudflare-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   deploy:
+    name: ${{ github.event_name == 'pull_request' && 'Check Worker bundle' || 'Build and deploy Worker' }}
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -41,29 +37,30 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Check deploy secrets
-        id: preflight
-        env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$TOKEN" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::CLOUDFLARE_API_TOKEN is not set - skipping deploy. Add the repository secrets to enable it."
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Generate Cloudflare types
+        run: npm run cf-typegen
 
       - name: Verify
-        if: steps.preflight.outputs.ready == 'true'
         run: npm run verify
 
       - name: Build for Cloudflare
-        if: steps.preflight.outputs.ready == 'true'
         run: npx opennextjs-cloudflare build
 
+      - name: Check Worker bundle without publishing
+        run: npx wrangler deploy --dry-run
+
       - name: Deploy Worker
-        if: steps.preflight.outputs.ready == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy
+        run: |
+          missing=0
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing repository secret $key. Configure it under Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          if [[ "$missing" == 1 ]]; then exit 1; fi
+          npx wrangler deploy --keep-vars --message "GitHub commit $GITHUB_SHA"
