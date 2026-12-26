@@ -46,8 +46,10 @@ jobs:
       - name: Build for Cloudflare
         run: npx opennextjs-cloudflare build
 
+      # Pin the same Worker config for both steps. Framework auto-detection
+      # would start a remote preview despite the completed OpenNext build.
       - name: Check Worker bundle without publishing
-        run: npx wrangler deploy --dry-run
+        run: npx wrangler deploy --config wrangler.toml --dry-run
 
       - name: Deploy Worker
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -63,4 +65,4 @@ jobs:
             fi
           done
           if [[ "$missing" == 1 ]]; then exit 1; fi
-          npx wrangler deploy --keep-vars --message "GitHub commit $GITHUB_SHA"
+          npx wrangler deploy --config wrangler.toml --keep-vars --message "GitHub commit $GITHUB_SHA"
