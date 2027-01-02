@@ -1,5 +1,6 @@
 ﻿import { getDatabase } from "@/lib/db";
 import { menuItems as masterList, type MenuItem } from "@/lib/menu";
+import { cheerwineFloat } from "@/lib/cheerwine-float";
 
 export type CategoryRow = {
   id: string;
@@ -37,6 +38,7 @@ export type NutritionRow = {
   protein_g: number | null;
   verified_at: string | null;
   captured_at: string | null;
+  source_url?: string;
 };
 
 export type CategoryItemRow = MenuRow & {
@@ -44,6 +46,7 @@ export type CategoryItemRow = MenuRow & {
   protein_g: number | null;
   sodium_mg: number | null;
   verified_at: string | null;
+  serving_size?: string;
 };
 
 // ==================== 100% DISTINCT, TESTED, VERIFIED FOOD PHOTOS ====================
@@ -235,7 +238,8 @@ export async function listItemsByCategory(env: Record<string, unknown> | undefin
       calories: master?.nutrition?.calories ?? null,
       protein_g: master?.nutrition?.protein_g ?? null,
       sodium_mg: master?.nutrition?.sodium_mg ?? null,
-      verified_at: null,
+      verified_at: item.slug === cheerwineFloat.slug ? cheerwineFloat.checkedAt : null,
+      ...(item.slug === cheerwineFloat.slug ? { serving_size: cheerwineFloat.servingSize } : {}),
     };
   });
 }
@@ -245,7 +249,28 @@ export async function findMenuItem(env: Record<string, unknown> | undefined, slu
   return allItems.find((i) => i.slug === slug) ?? null;
 }
 
-export async function getNutritionForItem(env: Record<string, unknown> | undefined, menuItemId: string): Promise<NutritionRow | null> {
+export async function getNutritionForItem(env: Record<string, unknown> | undefined, menuItemId: string, itemSlug?: string): Promise<NutritionRow | null> {
+  // The calculator and catalog use this exact manufacturer portion. Prefer that
+  // named reference for the Float, not an unqualified or differently sized D1 row.
+  // No database record is changed; other items retain the existing lookup.
+  if (itemSlug === cheerwineFloat.slug || (itemSlug === undefined && (
+    menuItemId === `master-${cheerwineFloat.slug}` || menuItemId === `item-${cheerwineFloat.slug}`
+  ))) {
+    return {
+      menu_item_id: menuItemId,
+      serving_size: cheerwineFloat.servingSize,
+      ...cheerwineFloat.nutrition,
+      total_fat_g: null,
+      saturated_fat_g: null,
+      cholesterol_mg: null,
+      carbs_g: null,
+      sugar_g: null,
+      verified_at: cheerwineFloat.checkedAt,
+      captured_at: cheerwineFloat.checkedAt,
+      source_url: cheerwineFloat.sourceUrl,
+    };
+  }
+
   try {
     const db = getDatabase(env);
     const result = await db.prepare("SELECT n.menu_item_id,n.serving_size,n.calories,n.total_fat_g,n.saturated_fat_g,n.cholesterol_mg,n.sodium_mg,n.carbs_g,n.sugar_g,n.protein_g,n.verified_at,n.captured_at FROM nutrition n WHERE n.menu_item_id = ? ORDER BY n.verified_at DESC LIMIT 1").bind(menuItemId).all() as { results?: NutritionRow[] };
@@ -281,7 +306,7 @@ export async function listNutrition(env?: Record<string, unknown>): Promise<(Men
   const rows: (MenuRow & NutritionRow)[] = [];
 
   for (const item of allItems) {
-    const nutrition = await getNutritionForItem(env, item.id);
+    const nutrition = await getNutritionForItem(env, item.id, item.slug);
     if (nutrition && nutrition.calories != null) {
       rows.push({
         ...item,
