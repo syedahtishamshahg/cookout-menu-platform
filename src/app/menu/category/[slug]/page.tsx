@@ -63,7 +63,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               <p>{item.description || "View verified nutrition, calories, and ordering options."}</p>
               {item.calories != null && (
                 <div style={{ marginTop: 8, fontSize: 13, fontWeight: 700, color: "var(--red)" }}>
-                  {item.calories} cal {item.protein_g != null ? `· ${item.protein_g}g protein` : ""}
+                  {item.calories} cal {item.protein_g != null ? `· ${item.protein_g}g protein` : ""}{item.serving_size ? ` · ${item.serving_size}` : ""}
                 </div>
               )}
               <span className="menu-item-link">View details <b>→</b></span>

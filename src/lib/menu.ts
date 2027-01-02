@@ -1,4 +1,6 @@
-﻿export type MenuItem = {
+﻿import { cheerwineFloat } from "./cheerwine-float";
+
+export type MenuItem = {
   name: string;
   slug: string;
   category: string;
@@ -100,7 +102,7 @@ export const menuItems: MenuItem[] = [
   { name: "Walking Taco", slug: "walking-taco", category: "Sides", description: "Bag of Fritos corn chips topped with warm beef chili, cheese, and sour cream.", price_text: "$2.99 - $3.49", tray_eligible: true, tray_role: "side", nutrition: { calories: 410, protein_g: 12, sodium_mg: 860 }, status: "benchmark-verified" },
 
   // ==================== DRINKS & DESSERTS (69 to 80) ====================
-  { name: "Cheerwine Float", slug: "cheerwine-float", category: "Drinks", description: "Wild cherry Cheerwine soda topped with vanilla soft-serve ice cream.", price_text: "$3.49 - $3.99", tray_eligible: true, tray_role: "drink", nutrition: { calories: 380, protein_g: 5, sodium_mg: 120 }, status: "benchmark-verified" },
+  { name: "Cheerwine Float", slug: cheerwineFloat.slug, category: "Drinks", description: "Wild cherry Cheerwine soda topped with vanilla soft-serve ice cream.", price_text: "$3.49 - $3.99", tray_eligible: true, tray_role: "drink", nutrition: cheerwineFloat.nutrition, status: "source-checked" },
   { name: "Coke Float", slug: "coke-float", category: "Drinks", description: "Bubbly Coca-Cola layered over creamy vanilla soft-serve ice cream.", price_text: "$3.49 - $3.99", tray_eligible: true, tray_role: "drink", nutrition: { calories: 380, protein_g: 5, sodium_mg: 120 }, status: "benchmark-verified" },
   { name: "Fresh Brewed Sweet Tea", slug: "sweet-tea", category: "Drinks", description: "Southern freshly brewed black tea sweetened with real cane sugar.", price_text: "$1.99 - $2.49", tray_eligible: true, tray_role: "drink", nutrition: { calories: 180, protein_g: 0, sodium_mg: 15 }, status: "benchmark-verified" },
   { name: "Fresh Brewed Unsweet Tea", slug: "unsweet-tea", category: "Drinks", description: "Freshly brewed crisp iced black tea with zero sugar.", price_text: "$1.99 - $2.49", tray_eligible: true, tray_role: "drink", nutrition: { calories: 0, protein_g: 0, sodium_mg: 15 }, status: "benchmark-verified" },

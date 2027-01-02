@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { cheerwineFloat } from "@/lib/cheerwine-float";
 
 type ItemOption = {
   name: string;
@@ -33,7 +34,7 @@ const sides: ItemOption[] = [
 const drinks: ItemOption[] = [
   { name: "Diet Soda / Unsweet Tea", slug: "zero-drink", cal: 0, pro: 0, sod: 35 },
   { name: "Sweet Tea", slug: "sweet-tea", cal: 180, pro: 0, sod: 15 },
-  { name: "Cheerwine Float", slug: "cheerwine-float", cal: 390, pro: 5, sod: 120 },
+  { name: `Cheerwine Float (${cheerwineFloat.servingSize})`, slug: cheerwineFloat.slug, cal: cheerwineFloat.nutrition.calories, pro: cheerwineFloat.nutrition.protein_g, sod: cheerwineFloat.nutrition.sodium_mg },
   { name: "Milkshake Upgrade (Vanilla)", slug: "shake-upgrade", cal: 620, pro: 11, sod: 280 },
 ];
 
@@ -136,6 +137,7 @@ export default function TrayBuilder() {
 
           <p className="muted" style={{ fontSize: 11, marginTop: 16 }}>
             *Calculated from Cook Out official nutrition reference data.
+            {drinkSlug === cheerwineFloat.slug && <> Float: <a href={cheerwineFloat.sourceUrl}>manufacturer reference</a> ({cheerwineFloat.servingSize}, checked {cheerwineFloat.checkedAt}).</>}
           </p>
 
           <button

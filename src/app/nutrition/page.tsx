@@ -20,12 +20,12 @@ export default async function Nutrition(){
       <table style={{width:"100%",borderCollapse:"collapse"}}>
         <thead><tr><th align="left">Item</th><th align="left">Category</th><th align="right">Calories</th><th align="right">Protein</th><th align="right">Sodium</th><th align="left">Verified</th></tr></thead>
         <tbody>{items.map(item=><tr key={item.id}>
-          <td style={{padding:"12px 0"}}><Link href={"/menu/"+item.slug}>{item.name}</Link></td>
+          <td style={{padding:"12px 0"}}><Link href={"/menu/"+item.slug}>{item.name}{item.source_url && item.serving_size ? ` (${item.serving_size})` : ""}</Link></td>
           <td>{item.category_name}</td>
           <td align="right">{item.calories??"—"}</td>
           <td align="right">{item.protein_g!=null?item.protein_g+"g":"—"}</td>
           <td align="right">{item.sodium_mg!=null?item.sodium_mg+"mg":"—"}</td>
-          <td>{item.verified_at??"—"}</td>
+          <td>{item.source_url ? <a href={item.source_url}>{item.verified_at??"Source"}</a> : item.verified_at??"—"}</td>
         </tr>)}</tbody>
       </table>
     </div>
